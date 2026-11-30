@@ -213,6 +213,28 @@ export async function moveProduct(id: string, direction: "up" | "down") {
 }
 
 /**
+ * One-time upload links for a product video (MP4 made in the owner's browser) and its
+ * cover photo (same name, .jpg).
+ */
+export async function createVideoUpload() {
+  await requireAdmin();
+  const base = `v/${crypto.randomUUID()}`;
+  const [video, poster] = await Promise.all([
+    db().storage.from(PHOTO_BUCKET).createSignedUploadUrl(`${base}.mp4`),
+    db().storage.from(PHOTO_BUCKET).createSignedUploadUrl(`${base}.jpg`),
+  ]);
+  if (video.error || poster.error || !video.data || !poster.data) {
+    console.error("[admin] video upload link failed:", video.error?.message ?? poster.error?.message);
+    return { error: "تعذر تحضير رفع الفيديو، حاول مرة أخرى." } as const;
+  }
+  return {
+    videoUrl: video.data.signedUrl,
+    posterUrl: poster.data.signedUrl,
+    publicUrl: `${photoUrlPrefix()}${base}.mp4`,
+  } as const;
+}
+
+/**
  * A one-time upload link for a new photo. The browser shrinks the photo first, then
  * sends it straight to Supabase Storage with this link (no size limit of our server).
  */

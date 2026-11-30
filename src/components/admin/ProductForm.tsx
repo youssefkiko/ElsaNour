@@ -9,6 +9,7 @@ import { categories } from "@/lib/categories";
 import { AlertIcon } from "../icons";
 import { ColorsEditor, type ColorDraft } from "./ColorsEditor";
 import { PhotoManager } from "./PhotoManager";
+import { VideoManager } from "./VideoManager";
 
 export type ProductFormValues = {
   name_ar: string;
@@ -70,17 +71,7 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
       </Box>
 
       <Box title="الفيديو (اختياري)">
-        {video ? (
-          <div className="flex flex-col gap-2">
-            <video src={video} controls muted playsInline preload="metadata" className="aspect-[4/5] w-40 bg-noir-800 object-cover" />
-            <button type="button" onClick={() => setVideo("")} className="min-h-10 self-start border border-danger/50 px-4 text-sm text-danger">
-              ✕ حذف الفيديو
-            </button>
-            <p className="text-xs text-muted">الفيديو كيبان في صفحة المنتج بعد الصورة الأولى. الحذف كيتسجل ملي تضغط «حفظ».</p>
-          </div>
-        ) : (
-          <p className="text-sm text-muted">ما كاين حتى فيديو. باش تزيد فيديو، صيفطو لـ Claude وهو كيصغرو ويحطو هنا.</p>
-        )}
+        <VideoManager video={video} onChange={setVideo} />
       </Box>
 
       <Box title="الألوان (اختياري)">
