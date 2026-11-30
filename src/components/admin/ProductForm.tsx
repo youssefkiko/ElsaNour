@@ -52,6 +52,7 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
   const [images, setImages] = useState(initial.images);
   const [colors, setColors] = useState(initial.colors);
   const [video, setVideo] = useState(initial.video);
+  const [videoBusy, setVideoBusy] = useState(false);
   const err = (k: string) => state.fields?.[k];
 
   return (
@@ -77,7 +78,7 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
       </Box>
 
       <Box title={t.form.video}>
-        <VideoManager video={video} onChange={setVideo} />
+        <VideoManager video={video} onChange={setVideo} onBusyChange={setVideoBusy} />
       </Box>
 
       <Box title={t.form.colors}>
@@ -166,8 +167,8 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="gem flex-1 disabled:opacity-80">
-          <span className="gem-face text-base">{pending ? t.common.saving : isNew ? t.form.create : t.form.saveChanges}</span>
+        <button type="submit" disabled={pending || videoBusy} className="gem flex-1 disabled:opacity-80">
+          <span className="gem-face text-base">{videoBusy ? t.video.wait : pending ? t.common.saving : isNew ? t.form.create : t.form.saveChanges}</span>
         </button>
         <Link href="/admin/products" className="min-h-12 border border-ivory/15 px-5 text-sm leading-12 text-muted">
           {t.common.cancel}

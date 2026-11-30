@@ -316,12 +316,13 @@ export async function moveProduct(id: string, direction: "up" | "down") {
  * One-time upload links for a product video (MP4 made in the owner's browser) and its
  * cover photo (same name, .jpg).
  */
-export async function createVideoUpload() {
+export async function createVideoUpload(ext: "mp4" | "mov" | "webm" = "mp4") {
+  if (!["mp4", "mov", "webm"].includes(ext)) ext = "mp4";
   await requireAdmin();
   const { t } = await getAdminText();
   const base = `v/${crypto.randomUUID()}`;
   const [video, poster] = await Promise.all([
-    db().storage.from(PHOTO_BUCKET).createSignedUploadUrl(`${base}.mp4`),
+    db().storage.from(PHOTO_BUCKET).createSignedUploadUrl(`${base}.${ext}`),
     db().storage.from(PHOTO_BUCKET).createSignedUploadUrl(`${base}.jpg`),
   ]);
   if (video.error || poster.error || !video.data || !poster.data) {
@@ -334,7 +335,7 @@ export async function createVideoUpload() {
   return {
     videoUrl: video.data.signedUrl,
     posterUrl: poster.data.signedUrl,
-    publicUrl: `${photoUrlPrefix()}${base}.mp4`,
+    publicUrl: `${photoUrlPrefix()}${base}.${ext}`,
   } as const;
 }
 

@@ -72,7 +72,7 @@ export const discountPercent = (p: Pick<Product, "price" | "compareAt">) =>
 export const defaultColor = (p: Pick<Product, "colors">) => p.colors.find((c) => c.inStock) ?? p.colors[0];
 
 /** Cover photo of a product video: uploaded next to it with the same name, as .jpg. */
-export const videoPoster = (video: string) => video.replace(/\.mp4$/, ".jpg");
+export const videoPoster = (video: string) => video.replace(/\.(mp4|mov|webm)$/, ".jpg");
 
 /** Main photo of a product (or of a color). */
 export const mainImage = (p: Pick<Product, "images" | "colors">, colorId?: string): string | undefined =>

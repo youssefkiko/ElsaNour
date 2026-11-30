@@ -105,13 +105,57 @@ export async function shrinkVideo(
   preview?: HTMLElement | null,
 ): Promise<{ video: Blob; poster: Blob }> {
   try {
-    const video = await fastShrink(file, onProgress);
-    if (video && video.size > 1000) return { video, poster: await firstFrame(video) };
+    const video = await watchdog((tick) => fastShrink(file, tick), onProgress, 20_000);
+    if (video && video.size > 1000) return { video, poster: await withTimeout(firstFrame(video), 10_000) };
   } catch (e) {
     console.warn("fast video shrink failed, using the slow way", e);
   }
-  return recordVideo(file, onProgress, preview);
+  return watchdog((tick) => recordVideo(file, tick, preview), onProgress, 15_000);
 }
+
+/**
+ * Runs a video job and gives up when it stops moving for `stallMs` (some phones hang silently
+ * instead of failing), so the next way can be tried and the page never stays stuck.
+ */
+function watchdog<T>(
+  run: (tick: (ratio: number) => void) => Promise<T>,
+  onProgress: (ratio: number) => void,
+  stallMs: number,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let last = Date.now();
+    const timer = window.setInterval(() => {
+      if (Date.now() - last > stallMs) {
+        window.clearInterval(timer);
+        reject(new Error("stalled"));
+      }
+    }, 1000);
+    run((ratio) => {
+      last = Date.now();
+      onProgress(ratio);
+    }).then(
+      (value) => {
+        window.clearInterval(timer);
+        resolve(value);
+      },
+      (error) => {
+        window.clearInterval(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error("timeout")), ms))]);
+
+/** Video formats the shop accepts as they are, when the phone can't shrink them. */
+const ORIGINAL_TYPES: Record<string, "mp4" | "mov" | "webm"> = {
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+  "video/webm": "webm",
+};
+const MAX_ORIGINAL_BYTES = 50 * 1024 * 1024;
 
 /**
  * Slow way (real time): the video is played silently and redrawn into a recorded canvas.
@@ -186,49 +230,70 @@ async function recordVideo(
   }
 }
 
-type Props = { video: string; onChange: (video: string) => void };
+type Props = {
+  video: string;
+  onChange: (video: string) => void;
+  /** Tells the form a video is being prepared (Save waits for it). */
+  onBusyChange?: (busy: boolean) => void;
+};
 
 /** Product video in the admin: add one from the phone (shrunk here, then uploaded), watch it, remove it. */
-export function VideoManager({ video, onChange }: Props) {
+export function VideoManager({ video, onChange, onBusyChange }: Props) {
   const { t } = useAdminText();
   const input = useRef<HTMLInputElement>(null);
   const previewBox = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const put = (signedUrl: string, blob: Blob) => {
+    const body = new FormData();
+    body.append("cacheControl", "31536000");
+    body.append("", blob);
+    return fetch(signedUrl, { method: "PUT", body, headers: { "x-upsert": "false" } });
+  };
+
+  /** Sends a video (and its cover when there is one) and puts it on the product. */
+  const send = async (blob: Blob, ext: "mp4" | "mov" | "webm", poster: Blob | null) => {
+    setBusy(t.video.uploading);
+    const link = await createVideoUpload(ext);
+    if ("error" in link) throw Object.assign(new Error(link.error), { fromServer: true });
+    const [a, b] = await Promise.all([
+      put(link.videoUrl, blob),
+      poster ? put(link.posterUrl, poster) : Promise.resolve(new Response(null, { status: 200 })),
+    ]);
+    if (!a.ok || !b.ok) throw new Error(`upload ${a.status} ${b.status}`);
+    onChange(link.publicUrl);
+  };
+
   const add = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
-    if (typeof VideoEncoder === "undefined" && !mp4Type()) {
-      setError(t.video.oldBrowser);
-      return;
-    }
+    onBusyChange?.(true);
+    setBusy(fill(t.video.preparing, { p: 0 }));
     try {
-      setBusy(fill(t.video.preparing, { p: 0 }));
-      const { video: mp4, poster } = await shrinkVideo(
-        file,
-        (r) => setBusy(fill(t.video.preparing, { p: Math.round(r * 100) })),
-        previewBox.current,
-      );
-      setBusy(t.video.uploading);
-      const link = await createVideoUpload();
-      if ("error" in link) throw Object.assign(new Error(link.error), { fromServer: true });
-      const put = (signedUrl: string, blob: Blob) => {
-        const body = new FormData();
-        body.append("cacheControl", "31536000");
-        body.append("", blob);
-        return fetch(signedUrl, { method: "PUT", body, headers: { "x-upsert": "false" } });
-      };
-      const [a, b] = await Promise.all([put(link.videoUrl, mp4), put(link.posterUrl, poster)]);
-      if (!a.ok || !b.ok) throw new Error(`upload ${a.status} ${b.status}`);
-      onChange(link.publicUrl);
+      try {
+        // 1. Shrink it here (fast way, then slow way).
+        const { video: mp4, poster } = await shrinkVideo(
+          file,
+          (r) => setBusy(fill(t.video.preparing, { p: Math.round(r * 100) })),
+          previewBox.current,
+        );
+        await send(mp4, "mp4", poster);
+      } catch (e) {
+        if (e instanceof Error && "fromServer" in e) throw e;
+        // 2. This phone can't shrink it: send the video as it is (if not too big).
+        console.warn("video shrink failed, sending the original", e);
+        const ext = ORIGINAL_TYPES[file.type] ?? (/\.mov$/i.test(file.name) ? "mov" : /\.mp4$/i.test(file.name) ? "mp4" : undefined);
+        if (!ext || file.size > MAX_ORIGINAL_BYTES) throw new Error("original not usable");
+        const poster = await withTimeout(firstFrame(file), 8_000).catch(() => null);
+        await send(file, ext, poster);
+      }
     } catch (e) {
       console.error(e);
-      setError(
-        e instanceof Error && "fromServer" in e ? e.message : t.video.failed,
-      );
+      setError(e instanceof Error && "fromServer" in e ? e.message : t.video.failed);
     } finally {
       setBusy(null);
+      onBusyChange?.(false);
       previewBox.current?.replaceChildren();
       if (input.current) input.current.value = "";
     }
