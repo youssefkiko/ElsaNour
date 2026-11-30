@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { isItemKey, mainImage, type Product, type ProductColor } from "@/data/products";
-import { isCategory, isShownCollection, type Category } from "./categories";
+import { ALWAYS_SHOWN_COLLECTIONS, isCategory, isShownCollection, type Category } from "./categories";
 import { supabaseAdmin } from "./supabaseAdmin";
 
 /**
@@ -130,13 +130,14 @@ export type ShopCollection = { category: Category; count: number; covers: string
 /**
  * Collections that have something to show, in home order, each with up to 3 photos of its
  * pieces. Photos already used by a row above are avoided when possible, so each row looks
- * different. A collection with nothing at all is left out until a product is added.
+ * different. An empty collection is left out until a product is added, except the ones in
+ * ALWAYS_SHOWN_COLLECTIONS (shown with their icon instead of a photo).
  */
 export function shopCollections(catalog: Product[]): ShopCollection[] {
   const used = new Set<string>();
   return HOME_ORDER.flatMap((category) => {
     const items = collectionItems(catalog, category);
-    if (items.length === 0) return [];
+    if (items.length === 0 && !ALWAYS_SHOWN_COLLECTIONS.includes(category)) return [];
     const photos = items.map((p) => mainImage(p)).filter((src): src is string => !!src);
     const fresh = photos.filter((src) => !used.has(src));
     const covers = [...fresh, ...photos.filter((src) => used.has(src))].slice(0, 3);

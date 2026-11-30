@@ -8,6 +8,12 @@ export type Category = (typeof categories)[number];
  */
 export const HIDDEN_COLLECTIONS: readonly Category[] = ["earrings", "bracelets", "rings"];
 
+/**
+ * Collections kept in the menu and on the home page even while empty (owner request,
+ * 2026-11-30: he will fill them). The others appear once they have a product.
+ */
+export const ALWAYS_SHOWN_COLLECTIONS: readonly Category[] = ["sets", "necklaces", "watches", "packs"];
+
 /** A collection customers can see. */
 export const isShownCollection = (c: Category) => !HIDDEN_COLLECTIONS.includes(c);
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { categoryHref } from "@/lib/categories";
+import { categoryIcons } from "../categoryIcons";
 import type { ShopCollection } from "@/lib/catalog";
 import { SectionTitle } from "./SectionTitle";
 
@@ -26,11 +27,12 @@ export function CollectionStrip({ locale, dict, collections }: Props) {
           {collections.map(({ category, covers }) => {
             // The photo of a real product of this collection (owner: only real product photos).
             const src = covers[0];
+            const Icon = categoryIcons[category];
             return (
               <li key={category} className="w-[38%] shrink-0 snap-start sm:w-auto sm:max-w-44 sm:flex-1">
                 <Link href={categoryHref(locale, category)} className="group flex flex-col items-center gap-4 text-center">
                   <span className="relative block aspect-square w-full overflow-hidden rounded-sm bg-noir-800">
-                    {src && (
+                    {src ? (
                       <Image
                         src={src}
                         alt=""
@@ -38,6 +40,11 @@ export function CollectionStrip({ locale, dict, collections }: Props) {
                         sizes="(min-width: 640px) 176px, 38vw"
                         className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
+                    ) : (
+                      // Empty collection (kept for the owner to fill): its line icon.
+                      <span className="absolute inset-0 flex items-center justify-center text-gold-400/70">
+                        <Icon className="size-12" />
+                      </span>
                     )}
                   </span>
                   <span className="shop-link">{dict.collections.items[category]}</span>
