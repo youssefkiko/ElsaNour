@@ -8,7 +8,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { collectionItems, getCatalog } from "@/lib/catalog";
 import { breadcrumbJsonLd } from "@/lib/jsonLd";
 import { pageMetadata } from "@/lib/seo";
-import { categories, isCategory, type Category } from "@/lib/categories";
+import { categories, isCategory, isShownCollection, type Category } from "@/lib/categories";
 import { fill } from "@/lib/site";
 
 // The 6 known categories are prerendered (instant). An unknown slug renders the 404 page,
@@ -16,13 +16,13 @@ import { fill } from "@/lib/site";
 export const instant = false;
 
 export async function generateStaticParams() {
-  return categories.map((slug) => ({ slug }));
+  return categories.filter(isShownCollection).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/category/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const { locale, dict } = await getDictionary();
-  if (!isCategory(slug)) return {};
+  if (!isCategory(slug) || !isShownCollection(slug)) return {};
   return pageMetadata({
     locale,
     path: `/category/${slug}`,
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/category/[
 function otherPieces(catalog: Product[], current: Category, shown: Product[]) {
   const onPage = new Set(shown.map((p) => p.slug));
   const lists = categories
-    .filter((c) => c !== current)
+    .filter((c) => c !== current && isShownCollection(c))
     .map((c) =>
       catalog
         .filter((p) => p.category === c && !onPage.has(p.slug))
@@ -55,7 +55,7 @@ function otherPieces(catalog: Product[], current: Category, shown: Product[]) {
 // Category page: the products of one collection (from the database, edited in /admin).
 export default async function CategoryPage({ params }: PageProps<"/[lang]/category/[slug]">) {
   const { slug } = await params;
-  if (!isCategory(slug)) notFound();
+  if (!isCategory(slug) || !isShownCollection(slug)) notFound();
   const { locale, dict } = await getDictionary();
   const Icon = categoryIcons[slug];
   const catalog = await getCatalog();

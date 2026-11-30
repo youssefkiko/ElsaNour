@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { isItemKey, mainImage, type ItemKey, type Product, type ProductColor } from "@/data/products";
-import { isCategory, type Category } from "./categories";
+import { isCategory, isShownCollection, type Category } from "./categories";
 import { supabaseAdmin } from "./supabaseAdmin";
 
 /**
@@ -135,7 +135,9 @@ export function collectionItems(catalog: Product[], category: Category): Product
 }
 
 /** Order of the collections on the home page, from top to bottom (owner choice). */
-export const HOME_ORDER: Category[] = ["sets", "necklaces", "earrings", "bracelets", "rings", "watches", "packs"];
+export const HOME_ORDER: Category[] = (
+  ["sets", "necklaces", "earrings", "bracelets", "rings", "watches", "packs"] as Category[]
+).filter(isShownCollection);
 
 /** A collection shown in the shop: it has at least one piece to show. */
 export type ShopCollection = { category: Category; count: number; covers: string[] };
