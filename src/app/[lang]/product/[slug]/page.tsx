@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
@@ -8,6 +7,7 @@ import { ColorGallery, ColorPicker, ColorProvider } from "@/components/catalog/P
 import { PixelEvent } from "@/components/MetaPixel";
 import { Price } from "@/components/catalog/Price";
 import { ProductCard } from "@/components/catalog/ProductCard";
+import { FittedImage } from "@/components/catalog/FittedImage";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
 import { ProductPlaceholder } from "@/components/catalog/ProductPlaceholder";
 import { CashIcon, GiftIcon, TruckIcon } from "@/components/icons";
@@ -67,14 +67,12 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
   const slides =
     product.images.length > 0
       ? product.images.map((src, i) => (
-          <Image
+          <FittedImage
             key={src}
             src={src}
             alt={`${name} – ${categoryName} Elsanour ${i + 1}`}
-            fill
             preload={i === 0}
             sizes="(min-width: 768px) 50vw, 100vw"
-            className="object-cover"
           />
         ))
       : [0, 1, 2].map((i) => (

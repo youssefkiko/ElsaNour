@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { categoryHref } from "@/lib/categories";
+import { FittedImage } from "../catalog/FittedImage";
 import type { ShopCollection } from "@/lib/catalog";
 import { SectionTitle } from "./SectionTitle";
 
@@ -31,12 +31,11 @@ export function CollectionStrip({ locale, dict, collections }: Props) {
                 <Link href={categoryHref(locale, category)} className="group flex flex-col items-center gap-4 text-center">
                   <span className="relative block aspect-square w-full overflow-hidden rounded-sm bg-noir-800">
                     {src ? (
-                      <Image
+                      <FittedImage
                         src={src}
                         alt=""
-                        fill
                         sizes="(min-width: 640px) 176px, 38vw"
-                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        className="transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                     ) : (
                       // Empty collection (kept for the owner to fill): a quiet framed wordmark.

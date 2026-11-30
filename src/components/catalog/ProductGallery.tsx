@@ -47,7 +47,7 @@ function VideoSlide({ video, active }: { video: GalleryVideo; active: boolean })
         playsInline
         preload="none"
         aria-hidden="true"
-        className="size-full object-cover"
+        className="size-full bg-noir-900 object-contain"
       />
       {paused && (
         <span

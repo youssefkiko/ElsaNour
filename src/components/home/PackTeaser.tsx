@@ -39,7 +39,7 @@ export function PackTeaser({ locale, dict, catalog }: Props) {
             <li key={p.slug} className="flex items-center gap-2 sm:gap-3">
               {i > 0 && <span className="font-heading text-xl text-gold-400">+</span>}
               <span className="relative block size-16 overflow-hidden rounded-full bg-noir-800 ring-1 ring-gold-400/40 sm:size-24">
-                <Image src={p.images[0]} alt="" fill sizes="96px" className="object-cover" />
+                <Image src={p.images[0]} alt="" fill sizes="96px" className="object-contain" />
               </span>
             </li>
           ))}

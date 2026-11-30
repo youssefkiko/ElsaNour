@@ -93,7 +93,7 @@ export function PhotoManager({ photos, onChange, max, inputId = "photo-input", a
           {photos.map((url, i) => (
             <li key={url} className="border border-ivory/12 bg-noir-800">
               <div className="relative aspect-square">
-                <Image src={url} alt={fill(t.photos.alt, { i: i + 1 })} fill sizes="160px" className="object-cover" />
+                <Image src={url} alt={fill(t.photos.alt, { i: i + 1 })} fill sizes="160px" className="object-contain" />
                 {i === 0 && (
                   <span className="absolute top-1 start-1 bg-gold-300 px-1.5 text-[11px] font-bold text-noir-950">
                     {t.photos.main}

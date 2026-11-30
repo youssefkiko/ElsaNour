@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { FittedImage } from "./FittedImage";
 import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -40,12 +40,11 @@ export function ProductCard({ locale, dict, product, variant = "card" }: Props) 
           className={`relative aspect-[4/5] overflow-hidden ${minimal ? "rounded-sm bg-noir-800" : ""}`}
         >
           {photo ? (
-            <Image
+            <FittedImage
               src={photo}
               alt={name}
-              fill
               sizes="(min-width: 640px) 33vw, 50vw"
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+              className="transition-transform duration-700 ease-out group-hover:scale-105"
             />
           ) : (
             <ProductPlaceholder

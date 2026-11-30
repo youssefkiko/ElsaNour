@@ -43,7 +43,7 @@ export function BasketLines({ lines, locale, t, categoryNames, onNavigate }: Pro
               className="relative size-22 shrink-0 overflow-hidden rounded-none bg-noir-800 ring-1 ring-gold-400/20"
             >
               {photo ? (
-                <Image src={photo} alt="" fill sizes="88px" className="object-cover" />
+                <Image src={photo} alt="" fill sizes="88px" className="object-contain" />
               ) : (
                 <ProductPlaceholder category={product.category} label="" className="absolute inset-0 [&_svg]:size-8" />
               )}

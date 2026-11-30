@@ -5,6 +5,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { defaultColor, type ProductColor } from "@/data/products";
 import type { Locale } from "@/i18n/config";
 import type { Category } from "@/lib/categories";
+import { FittedImage } from "./FittedImage";
 import { ProductGallery, type GalleryVideo } from "./ProductGallery";
 import { ProductPlaceholder } from "./ProductPlaceholder";
 
@@ -45,14 +46,12 @@ export function ColorGallery({ slug, name, locale, category, fallbackImages, pho
   const slides =
     images.length > 0
       ? images.map((src, i) => (
-          <Image
+          <FittedImage
             key={src}
             src={src}
             alt={`${name}${selected ? ` (${selected.name[locale] || selected.name.ar})` : ""} ${i + 1}`}
-            fill
             preload={i === 0}
             sizes="(min-width: 768px) 50vw, 100vw"
-            className="object-cover"
           />
         ))
       : [0, 1, 2].map((i) => (
@@ -94,7 +93,7 @@ export function ColorPicker({ locale, labels }: { locale: Locale; labels: { colo
               }`}
             >
               {c.images[0] ? (
-                <Image src={c.images[0]} alt="" fill sizes="64px" className={`object-cover ${c.inStock ? "" : "opacity-40 grayscale"}`} />
+                <Image src={c.images[0]} alt="" fill sizes="64px" className={`object-contain ${c.inStock ? "" : "opacity-40 grayscale"}`} />
               ) : (
                 <span className="flex size-full items-center justify-center p-1 text-[11px] leading-tight text-ivory/80">
                   {c.name[locale]}

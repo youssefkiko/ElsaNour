@@ -5,9 +5,16 @@ import { createVideoUpload } from "@/app/admin/products/actions";
 import { fill } from "@/lib/site";
 import { useAdminText } from "./AdminLang";
 
-const W = 720;
-const H = 900; // 4:5, like the product photos
+// The whole video is kept, never cropped (owner request): only made smaller.
+const MAX_SIDE = 960;
 const MAX_SECONDS = 20;
+/** Output size: the video's own shape, longest side at most 960 px, even numbers (H.264 needs them). */
+function outputSize(vw: number, vh: number) {
+  const scale = Math.min(1, MAX_SIDE / Math.max(vw, vh));
+  const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
+  return { width: even(vw), height: even(vh) };
+}
+
 const MP4_TYPES = ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4"];
 
 /** Best MP4 format this browser can record, or undefined. */
@@ -32,9 +39,9 @@ async function firstFrame(video: Blob): Promise<Blob> {
     v.currentTime = 0.05;
     await new Promise<void>((r) => (v.onseeked = () => r()));
     const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    canvas.getContext("2d")?.drawImage(v, 0, 0, W, H);
+    canvas.width = v.videoWidth;
+    canvas.height = v.videoHeight;
+    canvas.getContext("2d")?.drawImage(v, 0, 0, canvas.width, canvas.height);
     const poster = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
     if (!poster) throw new Error("poster");
     return poster;
@@ -51,24 +58,22 @@ async function firstFrame(video: Blob): Promise<Blob> {
 async function fastShrink(file: Blob, onProgress: (ratio: number) => void): Promise<Blob | undefined> {
   if (typeof VideoEncoder === "undefined") return undefined;
   const mb = await import("mediabunny");
-  if (!(await mb.canEncodeVideo("avc", { width: W, height: H }))) return undefined;
   const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
   try {
     const track = await input.getPrimaryVideoTrack();
     if (!track) throw new Error("no video");
     const vw = track.displayWidth;
     const vh = track.displayHeight;
-    const cw = Math.floor(Math.min(vw, (vh * 4) / 5) / 2) * 2;
-    const ch = Math.floor(Math.min(vh, (vw * 5) / 4) / 2) * 2;
+    const size = outputSize(vw, vh);
+    if (!(await mb.canEncodeVideo("avc", size))) return undefined;
     const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: "in-memory" }), target: new mb.BufferTarget() });
     const conversion = await mb.Conversion.init({
       input,
       output,
       video: {
-        crop: { left: Math.round((vw - cw) / 2), top: Math.round((vh - ch) / 2), width: cw, height: ch },
-        width: W,
-        height: H,
-        fit: "fill",
+        width: size.width,
+        height: size.height,
+        fit: "contain",
         frameRate: 30,
         codec: "avc",
         quality: mb.QUALITY_HIGH, // jewelry sparkle needs detail; still about 1-2 MB
@@ -91,7 +96,7 @@ async function fastShrink(file: Blob, onProgress: (ratio: number) => void): Prom
 
 /**
  * Turns a phone video (any format the phone can play, e.g. iPhone HEVC .mov) into a small
- * MP4 (H.264, 720×900, no sound, max 20 s) that plays on every phone, plus a JPG cover.
+ * MP4 (H.264, same shape, longest side 960 px, no sound, max 20 s) that plays on every phone, plus a JPG cover.
  * Fast way first; if the browser can't, the slow way below.
  */
 export async function shrinkVideo(
@@ -130,9 +135,7 @@ async function recordVideo(
   document.body.append(v);
 
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  canvas.className = "aspect-[4/5] w-40 bg-noir-800";
+  canvas.className = "w-40 bg-noir-800";
   preview?.replaceChildren(canvas);
   const ctx = canvas.getContext("2d");
 
@@ -142,11 +145,10 @@ async function recordVideo(
       v.onloadeddata = () => resolve();
       v.onerror = () => reject(new Error("decode"));
     });
-    const vw = v.videoWidth;
-    const vh = v.videoHeight;
-    const sw = Math.min(vw, (vh * 4) / 5);
-    const sh = Math.min(vh, (vw * 5) / 4);
-    const draw = () => ctx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H);
+    const { width, height } = outputSize(v.videoWidth, v.videoHeight);
+    canvas.width = width;
+    canvas.height = height;
+    const draw = () => ctx.drawImage(v, 0, 0, width, height);
     const end = Math.min(v.duration || MAX_SECONDS, MAX_SECONDS);
 
     // Cover photo = the first frame.
@@ -236,7 +238,7 @@ export function VideoManager({ video, onChange }: Props) {
     <div className="flex flex-col gap-2">
       {video && !busy ? (
         <>
-          <video src={video} controls muted playsInline preload="metadata" className="aspect-[4/5] w-40 bg-noir-800 object-cover" />
+          <video src={video} controls muted playsInline preload="metadata" className="aspect-[4/5] w-40 bg-noir-800 object-contain" />
           <button type="button" onClick={() => onChange("")} className="min-h-10 self-start border border-danger/50 px-4 text-sm text-danger">
             {t.video.remove}
           </button>

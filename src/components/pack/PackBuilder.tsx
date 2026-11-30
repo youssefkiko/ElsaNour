@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { FittedImage } from "../catalog/FittedImage";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/data/products";
 import type { Locale } from "@/i18n/config";
@@ -92,7 +93,7 @@ export function PackBuilder({ groups, locale, t, basket }: Props) {
       <ul data-pack-preview className="flex min-h-14 flex-wrap gap-2" aria-hidden={count === 0 || undefined}>
         {pieces.map((p) => (
           <li key={p.slug} className="relative size-14 overflow-hidden rounded-sm bg-noir-800 ring-1 ring-gold-400/30">
-            {p.images[0] && <Image src={p.images[0]} alt={p.name[locale]} fill sizes="56px" className="object-cover" />}
+            {p.images[0] && <Image src={p.images[0]} alt={p.name[locale]} fill sizes="56px" className="object-contain" />}
           </li>
         ))}
         {count === 0 && <li className="size-14 rounded-sm border border-dashed border-gold-400/40" />}
@@ -161,7 +162,7 @@ export function PackBuilder({ groups, locale, t, basket }: Props) {
                         }`}
                       >
                         {p.images[0] && (
-                          <Image src={p.images[0]} alt={p.name[locale]} fill sizes="(min-width: 768px) 200px, 42vw" className="object-cover" />
+                          <FittedImage src={p.images[0]} alt={p.name[locale]} sizes="(min-width: 768px) 200px, 42vw" />
                         )}
                         {on && (
                           <span className="absolute top-2 end-2 flex size-7 items-center justify-center rounded-full bg-gold-400 text-sm font-bold text-noir-950" aria-hidden="true">
@@ -192,7 +193,7 @@ export function PackBuilder({ groups, locale, t, basket }: Props) {
           <ul data-pack-preview className="flex shrink-0 -space-x-3 rtl:space-x-reverse" aria-hidden="true">
             {pieces.slice(0, 4).map((p) => (
               <li key={p.slug} className="relative size-10 overflow-hidden rounded-full bg-noir-800 ring-2 ring-noir-900">
-                {p.images[0] && <Image src={p.images[0]} alt="" fill sizes="40px" className="object-cover" />}
+                {p.images[0] && <Image src={p.images[0]} alt="" fill sizes="40px" className="object-contain" />}
               </li>
             ))}
             {count === 0 && <li className="size-10 rounded-full border border-dashed border-gold-400/50" />}
@@ -241,7 +242,7 @@ export function PackBuilder({ groups, locale, t, basket }: Props) {
             {pieces.map((p) => (
               <li key={p.slug} className="flex items-center gap-4 py-2.5">
                 <span className="relative size-16 shrink-0 overflow-hidden rounded-sm bg-noir-800 ring-1 ring-gold-400/25">
-                  {p.images[0] && <Image src={p.images[0]} alt="" fill sizes="64px" className="object-cover" />}
+                  {p.images[0] && <Image src={p.images[0]} alt="" fill sizes="64px" className="object-contain" />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[11px] font-medium tracking-[0.16em] text-gold-400 ltr:uppercase">

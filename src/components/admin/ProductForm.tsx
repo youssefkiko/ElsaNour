@@ -9,6 +9,7 @@ import { categories } from "@/lib/categories";
 import { AlertIcon } from "../icons";
 import { ColorsEditor, type ColorDraft } from "./ColorsEditor";
 import { PhotoManager } from "./PhotoManager";
+import { AiWriter } from "./AiWriter";
 import { useAdminText } from "./AdminLang";
 import { VideoManager } from "./VideoManager";
 
@@ -82,6 +83,7 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
       </Box>
 
       <Box title={t.form.nameAndCollection}>
+        <AiWriter photo={images[0] ?? colors.find((c) => c.images[0])?.images[0]} isNew={isNew} />
         <Field label={t.form.nameAr} required error={err("name_ar")}>
           <input name="name_ar" defaultValue={initial.name_ar} maxLength={80} className={`${input} h-12`} />
         </Field>
