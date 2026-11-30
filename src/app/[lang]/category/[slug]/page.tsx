@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductCard } from "@/components/catalog/ProductCard";
-import { categoryIcons } from "@/components/categoryIcons";
 import { getDictionary } from "@/i18n/dictionaries";
 import { collectionItems, getCatalog } from "@/lib/catalog";
 import { breadcrumbJsonLd } from "@/lib/jsonLd";
@@ -36,7 +35,6 @@ export default async function CategoryPage({ params }: PageProps<"/[lang]/catego
   const { slug } = await params;
   if (!isCategory(slug) || !isShownCollection(slug)) notFound();
   const { locale, dict } = await getDictionary();
-  const Icon = categoryIcons[slug];
   const catalog = await getCatalog();
   // Only this collection: no sets, packs or other pieces mixed in (owner request).
   const items = collectionItems(catalog, slug);
@@ -50,10 +48,7 @@ export default async function CategoryPage({ params }: PageProps<"/[lang]/catego
         ])}
       />
       <header className="flex flex-col items-center text-center">
-        <span className="flex size-16 items-center justify-center rounded-full border border-gold-400/40 text-gold-300">
-          <Icon className="size-8" />
-        </span>
-        <h1 className="mt-5 font-heading text-3xl font-bold text-ivory sm:text-4xl">{dict.collections.items[slug]}</h1>
+        <h1 className="font-heading text-3xl font-bold text-ivory sm:text-4xl">{dict.collections.items[slug]}</h1>
         <div aria-hidden="true" className="mt-4 flex items-center justify-center gap-3">
           <span className="h-px w-10 bg-gold-400/60" />
           <span className="size-1.5 rotate-45 bg-gold-400" />
@@ -66,7 +61,7 @@ export default async function CategoryPage({ params }: PageProps<"/[lang]/catego
       {items.length > 0 ? (
         <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-6">
           {items.map((product) => (
-            <li key={product.slug} className="cat-card">
+            <li key={product.slug} className="reveal-up">
               <ProductCard locale={locale} dict={dict} product={product} />
             </li>
           ))}

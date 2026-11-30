@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { categoryHref } from "@/lib/categories";
-import { categoryIcons } from "../categoryIcons";
 import type { ShopCollection } from "@/lib/catalog";
 import { SectionTitle } from "./SectionTitle";
 
@@ -27,7 +26,6 @@ export function CollectionStrip({ locale, dict, collections }: Props) {
           {collections.map(({ category, covers }) => {
             // The photo of a real product of this collection (owner: only real product photos).
             const src = covers[0];
-            const Icon = categoryIcons[category];
             return (
               <li key={category} className="w-[38%] shrink-0 snap-start sm:w-auto sm:max-w-44 sm:flex-1">
                 <Link href={categoryHref(locale, category)} className="group flex flex-col items-center gap-4 text-center">
@@ -41,9 +39,11 @@ export function CollectionStrip({ locale, dict, collections }: Props) {
                         className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                     ) : (
-                      // Empty collection (kept for the owner to fill): its line icon.
-                      <span className="absolute inset-0 flex items-center justify-center text-gold-400/70">
-                        <Icon className="size-12" />
+                      // Empty collection (kept for the owner to fill): a quiet framed wordmark.
+                      <span className="absolute inset-3 flex items-center justify-center border border-gold-400/25">
+                        <span dir="ltr" className="font-display text-[11px] tracking-[0.32em] text-gold-400/80">
+                          ELSANOUR
+                        </span>
                       </span>
                     )}
                   </span>
