@@ -22,6 +22,8 @@ export type ProductFormValues = {
   description_en: string;
   includes: string[];
   images: string[];
+  /** Product video address, "" = none. */
+  video: string;
   colors: ColorDraft[];
   in_stock: boolean;
   is_active: boolean;
@@ -44,6 +46,7 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
   const [state, formAction, pending] = useActionState(action, {});
   const [images, setImages] = useState(initial.images);
   const [colors, setColors] = useState(initial.colors);
+  const [video, setVideo] = useState(initial.video);
   const err = (k: string) => state.fields?.[k];
 
   return (
@@ -59,10 +62,25 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
     >
       <input type="hidden" name="images" value={JSON.stringify(images)} />
       <input type="hidden" name="colors" value={JSON.stringify(colors)} />
+      <input type="hidden" name="video" value={video} />
 
       <Box title="الصور">
         <PhotoManager photos={images} onChange={setImages} max={maxPhotos} />
         <Err text={err("images")} />
+      </Box>
+
+      <Box title="الفيديو (اختياري)">
+        {video ? (
+          <div className="flex flex-col gap-2">
+            <video src={video} controls muted playsInline preload="metadata" className="aspect-[4/5] w-40 bg-noir-800 object-cover" />
+            <button type="button" onClick={() => setVideo("")} className="min-h-10 self-start border border-danger/50 px-4 text-sm text-danger">
+              ✕ حذف الفيديو
+            </button>
+            <p className="text-xs text-muted">الفيديو كيبان في صفحة المنتج بعد الصورة الأولى. الحذف كيتسجل ملي تضغط «حفظ».</p>
+          </div>
+        ) : (
+          <p className="text-sm text-muted">ما كاين حتى فيديو. باش تزيد فيديو، صيفطو لـ Claude وهو كيصغرو ويحطو هنا.</p>
+        )}
       </Box>
 
       <Box title="الألوان (اختياري)">

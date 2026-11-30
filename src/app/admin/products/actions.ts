@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { ITEM_KEYS } from "@/data/products";
+import { ITEM_KEYS, videoPoster } from "@/data/products";
 import { requireAdmin } from "@/lib/admin";
 import { db, getProductRow, MAX_PHOTOS, PHOTO_BUCKET, photoUrlPrefix, slugify, uniqueSlug } from "@/lib/adminProducts";
 import { categories } from "@/lib/categories";
@@ -43,6 +43,7 @@ const productSchema = z
     description_en: optionalText(1000, "الوصف طويل جدًا (1000 حرف كحد أقصى)."),
     includes: z.array(z.enum(ITEM_KEYS)).max(ITEM_KEYS.length),
     images: z.array(z.string().url()).max(MAX_PHOTOS, `${MAX_PHOTOS} صور كحد أقصى.`),
+    video: z.union([z.literal(""), z.string().url()]),
     colors: z
       .array(
         z.object({
@@ -86,6 +87,7 @@ function readForm(formData: FormData) {
     description_en: s("description_en"),
     includes: formData.getAll("includes").map(String),
     images,
+    video: s("video").trim(),
     colors,
     in_stock: formData.get("in_stock") === "on",
     is_active: formData.get("is_active") === "on",
@@ -111,6 +113,7 @@ export async function saveProduct(id: string | null, _prev: ProductFormState, fo
   // Only photos stored in our own bucket are accepted.
   const allPhotos = [...p.images, ...p.colors.flatMap((c) => c.images)];
   if (allPhotos.some((u) => photoPath(u) === null)) return { error: "إحدى الصور غير صالحة، أعد رفعها." };
+  if (p.video && photoPath(p.video) === null) return { error: "الفيديو غير صالح." };
   if (new Set(p.colors.map((c) => c.name_ar)).size !== p.colors.length) {
     return { error: "المرجو تصحيح الخانات المشار إليها.", fields: { colors: "كل لون خاصو يكون عندو اسم مختلف." } };
   }
@@ -127,6 +130,7 @@ export async function saveProduct(id: string | null, _prev: ProductFormState, fo
     description_en: p.description_en,
     includes: p.includes,
     images: p.images,
+    video: p.video || null,
     colors: p.colors,
     in_stock: p.in_stock,
     is_active: p.is_active,
@@ -139,6 +143,8 @@ export async function saveProduct(id: string | null, _prev: ProductFormState, fo
     if (!before) return { error: "هذا المنتج لم يعد موجودًا." };
     const beforePhotos = [...(before.images ?? []), ...(before.colors ?? []).flatMap((c) => c.images ?? [])];
     removedPhotos = beforePhotos.filter((u) => !allPhotos.includes(u));
+    // A removed video goes with its cover photo.
+    if (before.video && before.video !== p.video) removedPhotos.push(before.video, videoPoster(before.video));
     const { error } = await db().from("products").update(values).eq("id", id);
     if (error) {
       console.error("[admin] product update failed:", error.message);

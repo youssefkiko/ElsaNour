@@ -47,6 +47,8 @@ export type Product = {
   compareAt?: number;
   /** Photo addresses, first = main photo. Empty = clean placeholder slides. */
   images: string[];
+  /** Short video (MP4) shown in the gallery after the main photo, or undefined. */
+  video?: string;
   /** What is inside the gift box. */
   includes: ItemKey[];
   /** Colors the customer chooses from (empty = no color choice). */
@@ -68,6 +70,9 @@ export const discountPercent = (p: Pick<Product, "price" | "compareAt">) =>
 
 /** The color the customer can order by default: the first one in stock. */
 export const defaultColor = (p: Pick<Product, "colors">) => p.colors.find((c) => c.inStock) ?? p.colors[0];
+
+/** Cover photo of a product video: uploaded next to it with the same name, as .jpg. */
+export const videoPoster = (video: string) => video.replace(/\.mp4$/, ".jpg");
 
 /** Main photo of a product (or of a color). */
 export const mainImage = (p: Pick<Product, "images" | "colors">, colorId?: string): string | undefined =>

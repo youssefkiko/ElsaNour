@@ -23,6 +23,7 @@ export type ProductRow = {
   price: number;
   compare_at: number | null;
   images: string[] | null;
+  video?: string | null;
   includes: string[] | null;
   colors: ColorRow[] | null;
   in_stock: boolean;
@@ -41,7 +42,7 @@ export type ColorRow = {
 };
 
 export const PRODUCT_FIELDS =
-  "id, slug, category, name_ar, name_fr, name_en, description_ar, description_fr, description_en, price, compare_at, images, includes, colors, in_stock, is_active, sort_order, created_at";
+  "id, slug, category, name_ar, name_fr, name_en, description_ar, description_fr, description_en, price, compare_at, images, video, includes, colors, in_stock, is_active, sort_order, created_at";
 
 const orNull = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 
@@ -71,6 +72,7 @@ export function toProduct(r: ProductRow): Product {
     price: Number(r.price),
     compareAt: r.compare_at === null ? undefined : Number(r.compare_at),
     images: r.images ?? [],
+    video: orNull(r.video) ?? undefined,
     includes: (r.includes ?? []).filter(isItemKey),
     colors,
     inStock: r.in_stock && (colors.length === 0 || colors.some((c) => c.inStock)),

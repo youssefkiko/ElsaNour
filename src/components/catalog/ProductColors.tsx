@@ -5,7 +5,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { defaultColor, type ProductColor } from "@/data/products";
 import type { Locale } from "@/i18n/config";
 import type { Category } from "@/lib/categories";
-import { ProductGallery } from "./ProductGallery";
+import { ProductGallery, type GalleryVideo } from "./ProductGallery";
 import { ProductPlaceholder } from "./ProductPlaceholder";
 
 /**
@@ -34,10 +34,12 @@ type GalleryProps = {
   fallbackImages: string[];
   photoLabel: string;
   photoSoon: string;
+  /** Product video (the same for every color). */
+  video?: GalleryVideo;
 };
 
 /** Gallery showing the photos of the chosen color. */
-export function ColorGallery({ slug, name, locale, category, fallbackImages, photoLabel, photoSoon }: GalleryProps) {
+export function ColorGallery({ slug, name, locale, category, fallbackImages, photoLabel, photoSoon, video }: GalleryProps) {
   const selected = useSelectedColor();
   const images = selected?.images.length ? selected.images : fallbackImages;
   const slides =
@@ -59,7 +61,7 @@ export function ColorGallery({ slug, name, locale, category, fallbackImages, pho
 
   // key: a new color starts again at its first photo.
   return (
-    <ProductGallery key={selected?.id ?? "none"} photoLabel={photoLabel} flySource={slug}>
+    <ProductGallery key={selected?.id ?? "none"} photoLabel={photoLabel} flySource={slug} video={video}>
       {slides}
     </ProductGallery>
   );

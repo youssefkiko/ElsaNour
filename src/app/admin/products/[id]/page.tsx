@@ -50,6 +50,7 @@ async function EditProductView({ params }: { params: PageProps<"/admin/products/
             description_en: p.description_en ?? "",
             includes: p.includes ?? [],
             images: p.images ?? [],
+            video: p.video ?? "",
             colors: (p.colors ?? []).map((c) => ({
               id: c.id,
               name_ar: c.name_ar,

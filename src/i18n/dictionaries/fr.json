@@ -125,6 +125,7 @@
     "save": "−{n}%",
     "back": "Retour à {category}",
     "photo": "Photo {n} sur {total}",
+    "video": "Voir la vidéo",
     "photoSoon": "Photo bientôt",
     "more": "Vous aimerez aussi",
     "items": {

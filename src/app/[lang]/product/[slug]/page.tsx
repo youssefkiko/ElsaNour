@@ -11,7 +11,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
 import { ProductPlaceholder } from "@/components/catalog/ProductPlaceholder";
 import { CashIcon, GiftIcon, TruckIcon } from "@/components/icons";
-import { discountPercent, mainImage } from "@/data/products";
+import { discountPercent, mainImage, videoPoster } from "@/data/products";
 import { getCatalog, getProduct, productsInCategory } from "@/lib/catalog";
 import { getDictionary } from "@/i18n/dictionaries";
 import { categoryHref } from "@/lib/categories";
@@ -58,6 +58,10 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
   const delivery = await getDeliverySettings();
   const freeFrom = delivery.freeDeliveryThreshold;
   const description = product.description[locale] ?? dict.catalog.blurb[product.category];
+
+  const video = product.video
+    ? { src: product.video, poster: videoPoster(product.video), label: dict.product.video }
+    : undefined;
 
   // 3 placeholder slides until the real photos are added.
   const slides =
@@ -129,7 +133,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
             photoSoon={dict.product.photoSoon}
           />
         ) : (
-          <ProductGallery photoLabel={dict.product.photo} flySource={product.slug}>
+          <ProductGallery photoLabel={dict.product.photo} flySource={product.slug} video={video}>
             {slides}
           </ProductGallery>
         )}

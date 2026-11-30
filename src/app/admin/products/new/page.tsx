@@ -44,6 +44,7 @@ async function NewProductView() {
             description_en: "",
             includes: ["giftBox"],
             images: [],
+            video: "",
             colors: [],
             in_stock: true,
             is_active: true,
