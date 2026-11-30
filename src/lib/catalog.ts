@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { isItemKey, mainImage, type ItemKey, type Product, type ProductColor } from "@/data/products";
+import { isItemKey, mainImage, type Product, type ProductColor } from "@/data/products";
 import { isCategory, isShownCollection, type Category } from "./categories";
 import { supabaseAdmin } from "./supabaseAdmin";
 
@@ -109,29 +109,14 @@ export async function getProduct(slug: string): Promise<Product | undefined> {
   return (await getCatalog()).find((p) => p.slug === slug);
 }
 
-/** Which pieces of a set or gift pack make it belong to a collection too. */
-const PIECES: Partial<Record<Category, ItemKey[]>> = {
-  necklaces: ["necklace", "pearlNecklace"],
-  earrings: ["earrings", "pearlEarrings", "hoops"],
-  rings: ["ring"],
-  bracelets: ["bracelet", "pearlBracelet"],
-  watches: ["watch"],
-};
-
 /**
- * What a collection shows: its own products first, then the sets and gift packs that
- * contain that piece (e.g. "Necklaces" also shows every set with a necklace), in stock first.
+ * What a collection shows: only its own products, in stock first. Sets and gift packs stay in
+ * their own collections (owner request, 2026-11-30: "Necklaces" must not show sets or packs).
  */
 export function collectionItems(catalog: Product[], category: Category): Product[] {
-  const pieces = PIECES[category] ?? [];
-  const own = catalog.filter((p) => p.category === category);
-  const inSets = pieces.length
-    ? catalog.filter(
-        (p) => (p.category === "sets" || p.category === "packs") && p.includes.some((i) => pieces.includes(i)),
-      )
-    : [];
-  const byStock = (list: Product[]) => [...list].sort((a, b) => Number(b.inStock) - Number(a.inStock));
-  return [...byStock(own), ...byStock(inSets)];
+  return catalog
+    .filter((p) => p.category === category)
+    .sort((a, b) => Number(b.inStock) - Number(a.inStock));
 }
 
 /** Order of the collections on the home page, from top to bottom (owner choice). */
