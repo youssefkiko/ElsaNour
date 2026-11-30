@@ -29,7 +29,9 @@ const small =
 
 async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/products">["searchParams"] }) {
   const user = await requireAdmin();
-  const saved = (await searchParams).saved === "1";
+  const sp = await searchParams;
+  const saved = sp.saved === "1";
+  const deleted = sp.deleted === "1";
   const products = await listAllProducts();
 
   return (
@@ -49,6 +51,12 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
         {saved && (
           <p role="status" className="mt-4 border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-300">
             تم الحفظ ✓ التغييرات ظاهرة الآن في الموقع.
+          </p>
+        )}
+
+        {deleted && (
+          <p role="status" className="mt-4 border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-300">
+            تم حذف المنتج ✓ ما بقاش كيبان في الموقع.
           </p>
         )}
 

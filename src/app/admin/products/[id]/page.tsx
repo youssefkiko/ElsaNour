@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
+import { DeleteProduct } from "@/components/admin/DeleteProduct";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { requireAdmin } from "@/lib/admin";
 import { getProductRow, MAX_PHOTOS } from "@/lib/adminProducts";
@@ -63,6 +64,7 @@ async function EditProductView({ params }: { params: PageProps<"/admin/products/
             is_active: p.is_active,
           }}
         />
+        <DeleteProduct id={p.id} name={p.name_ar} />
       </main>
     </>
   );

@@ -176,6 +176,30 @@ export async function saveProduct(id: string | null, _prev: ProductFormState, fo
   redirect("/admin/products?saved=1");
 }
 
+/**
+ * Deletes a product for good, with its photos and video. Past orders keep their own copy of
+ * the name and price, so they are not affected.
+ */
+export async function deleteProduct(id: string) {
+  await requireAdmin();
+  const row = await getProductRow(id);
+  if (!row) redirect("/admin/products");
+  const { error } = await db().from("products").delete().eq("id", id);
+  if (error) {
+    console.error("[admin] product delete failed:", error.message);
+    return { error: "لم يتم الحذف، حاول مرة أخرى." };
+  }
+  const files = [
+    ...(row.images ?? []),
+    ...(row.colors ?? []).flatMap((c) => c.images ?? []),
+    ...(row.video ? [row.video, videoPoster(row.video)] : []),
+  ];
+  const paths = files.map(photoPath).filter((x): x is string => !!x);
+  if (paths.length) await db().storage.from(PHOTO_BUCKET).remove(paths);
+  updateTag("products");
+  redirect("/admin/products?deleted=1");
+}
+
 /** Quick switches from the list: in stock / shown on the site. */
 export async function toggleProduct(id: string, field: "in_stock" | "is_active", value: boolean) {
   await requireAdmin();
