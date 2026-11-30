@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getAdmin } from "@/lib/admin";
 import { listOrders, parseFilters } from "@/lib/adminOrders";
 import { csvDateTime, todayInShop } from "@/lib/dates";
-import { statusLabel } from "@/lib/orderStatus";
+import { getAdminText } from "@/lib/adminLang";
 
 /**
  * CSV export of the orders matching the current filters (same ?status=&range=&q= as
@@ -13,30 +13,17 @@ export async function GET(request: NextRequest) {
   if (!admin) return new NextResponse("Unauthorized", { status: 401 });
 
   const filters = parseFilters(Object.fromEntries(request.nextUrl.searchParams));
-  const { orders } = await listOrders(filters, { all: true });
+  const [{ orders }, { t }] = await Promise.all([listOrders(filters, { all: true }), getAdminText()]);
+  const c = t.csv;
 
   const header = [
-    "رقم الطلب",
-    "التاريخ",
-    "الحالة",
-    "الاسم",
-    "الهاتف",
-    "المدينة",
-    "العنوان",
-    "المنتجات",
-    "عدد القطع",
-    "المنتجات (درهم)",
-    "التوصيل (درهم)",
-    "المجموع (درهم)",
-    "ملاحظة الزبونة",
-    "ملاحظة داخلية",
-    "المصدر",
-    "الحملة",
+    c.reference, c.date, c.status, c.name, c.phone, c.city, c.address, c.items, c.count,
+    c.subtotal, c.delivery, c.total, c.customerNote, c.internalNote, c.source, c.campaign,
   ];
   const rows = orders.map((o) => [
     o.reference,
     csvDateTime(o.created_at),
-    statusLabel[o.status],
+    t.status[o.status],
     o.customer_name,
     localPhone(o.phone),
     o.city,

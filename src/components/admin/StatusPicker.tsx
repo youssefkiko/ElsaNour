@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import type { SaveState } from "@/app/admin/actions";
-import { ORDER_STATUSES, statusLabel, statusStyle, type OrderStatus } from "@/lib/orderStatus";
+import { ORDER_STATUSES, statusStyle, type OrderStatus } from "@/lib/orderStatus";
+import { useAdminText } from "./AdminLang";
 
 type Props = {
   current: OrderStatus;
@@ -12,11 +13,12 @@ type Props = {
 /** One tap = new status (big buttons, made for the phone). */
 export function StatusPicker({ current, action }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
+  const { t } = useAdminText();
 
   return (
     <form action={formAction}>
       <fieldset disabled={pending} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <legend className="sr-only">تغيير الحالة</legend>
+        <legend className="sr-only">{t.order.changeStatus}</legend>
         {ORDER_STATUSES.map((s) => {
           const active = s === current;
           return (
@@ -31,13 +33,13 @@ export function StatusPicker({ current, action }: Props) {
               }`}
             >
               {active && <span aria-hidden="true">✓ </span>}
-              {statusLabel[s]}
+              {t.status[s]}
             </button>
           );
         })}
       </fieldset>
       <p aria-live="polite" className={`mt-2 min-h-5 text-sm ${state.error ? "text-danger" : "text-gold-200"}`}>
-        {pending ? "جارٍ الحفظ…" : state.error ? state.error : state.ok ? "تم الحفظ ✓" : ""}
+        {pending ? t.common.saving : state.error ? state.error : state.ok ? t.common.saved : ""}
       </p>
     </form>
   );

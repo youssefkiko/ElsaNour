@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { login, type LoginState } from "@/app/admin/actions";
 import { AlertIcon } from "../icons";
+import { useAdminText } from "./AdminLang";
 
 const input =
   "block h-13 w-full border border-ivory/15 bg-noir-800 px-4 text-base text-ivory outline-none transition-colors focus:border-gold-300 focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--c-gold-400)_16%,transparent)]";
@@ -12,13 +13,14 @@ const noAutoFix = { autoCapitalize: "none", autoCorrect: "off", spellCheck: fals
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  const { t } = useAdminText();
   const [showPassword, setShowPassword] = useState(false);
 
   return (
     <form action={action} className="mt-8 flex flex-col gap-4 border border-gold-400/20 bg-noir-900 p-6">
       <div>
         <label htmlFor="email" className="mb-2 block text-sm font-semibold">
-          البريد الإلكتروني
+          {t.login.email}
         </label>
         <input
           id="email"
@@ -34,7 +36,7 @@ export function LoginForm() {
       </div>
       <div>
         <label htmlFor="password" className="mb-2 block text-sm font-semibold">
-          كلمة السر
+          {t.login.password}
         </label>
         <div className="relative">
           <input
@@ -50,7 +52,7 @@ export function LoginForm() {
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
+            aria-label={showPassword ? t.login.hidePassword : t.login.showPassword}
             aria-pressed={showPassword}
             className="absolute inset-y-0 right-0 flex w-13 items-center justify-center text-muted hover:text-gold-200"
           >
@@ -69,7 +71,7 @@ export function LoginForm() {
         </p>
       )}
       <button type="submit" disabled={pending} className="gem mt-2 w-full disabled:opacity-80">
-        <span className="gem-face text-base">{pending ? "جارٍ الدخول…" : "دخول"}</span>
+        <span className="gem-face text-base">{pending ? t.login.signingIn : t.login.signIn}</span>
       </button>
     </form>
   );

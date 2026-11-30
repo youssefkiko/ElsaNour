@@ -7,10 +7,13 @@ import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { DeleteProduct } from "@/components/admin/DeleteProduct";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { requireAdmin } from "@/lib/admin";
+import { getAdminText } from "@/lib/adminLang";
 import { getProductRow, MAX_PHOTOS } from "@/lib/adminProducts";
 import { saveProduct } from "../actions";
 
-export const metadata: Metadata = { title: "تعديل منتج" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminText()).t.products.editTitle };
+}
 
 export default function EditProductPage({ params }: PageProps<"/admin/products/[id]">) {
   return (
@@ -22,6 +25,7 @@ export default function EditProductPage({ params }: PageProps<"/admin/products/[
 
 async function EditProductView({ params }: { params: PageProps<"/admin/products/[id]">["params"] }) {
   const user = await requireAdmin();
+  const { lang, t } = await getAdminText();
   const { id } = await params;
   const p = await getProductRow(id);
   if (!p) notFound();
@@ -31,14 +35,14 @@ async function EditProductView({ params }: { params: PageProps<"/admin/products/
       <AdminHeader email={user.email} active="products" />
       <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-16">
         <Link href="/admin/products" className="inline-flex min-h-11 items-center gap-2 text-sm text-gold-300">
-          <span aria-hidden="true">→</span> كل المنتجات
+          <span aria-hidden="true" className="inline-block ltr:rotate-180">→</span> {t.common.allProducts}
         </Link>
-        <h1 className="mt-1 mb-5 font-heading text-2xl font-bold">{p.name_ar}</h1>
+        <h1 className="mt-1 mb-5 font-heading text-2xl font-bold">{(lang === "fr" && p.name_fr) || (lang === "en" && (p.name_en || p.name_fr)) || p.name_ar}</h1>
         <ProductForm
           action={saveProduct.bind(null, p.id)}
           isNew={false}
           maxPhotos={MAX_PHOTOS}
-          publicUrl={`/ar/product/${p.slug}`}
+          publicUrl={`/${lang}/product/${p.slug}`}
           initial={{
             name_ar: p.name_ar,
             name_fr: p.name_fr ?? "",

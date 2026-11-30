@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { createPhotoUpload } from "@/app/admin/products/actions";
+import { fill } from "@/lib/site";
+import { useAdminText } from "./AdminLang";
 
 type Props = {
   photos: string[];
@@ -38,7 +40,8 @@ async function shrink(file: File): Promise<{ blob: Blob; kind: "webp" | "jpeg" }
 }
 
 /** Product photos: add (several at once), choose the main one, change the order, remove. */
-export function PhotoManager({ photos, onChange, max, inputId = "photo-input", addLabel = "+ إضافة صور من الهاتف" }: Props) {
+export function PhotoManager({ photos, onChange, max, inputId = "photo-input", addLabel }: Props) {
+  const { t } = useAdminText();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,14 +51,14 @@ export function PhotoManager({ photos, onChange, max, inputId = "photo-input", a
     setError(null);
     const room = max - photos.length;
     const list = Array.from(files).slice(0, room);
-    if (files.length > room) setError(`${max} صور كحد أقصى لكل منتج.`);
+    if (files.length > room) setError(fill(t.photos.max, { max }));
     const added: string[] = [];
     for (let i = 0; i < list.length; i++) {
-      setBusy(`جارٍ رفع الصورة ${i + 1} من ${list.length}…`);
+      setBusy(fill(t.photos.uploading, { i: i + 1, n: list.length }));
       try {
         const { blob, kind } = await shrink(list[i]);
         const link = await createPhotoUpload(kind);
-        if ("error" in link) throw new Error(link.error);
+        if ("error" in link) throw Object.assign(new Error(link.error), { fromServer: true });
         const body = new FormData();
         body.append("cacheControl", "31536000");
         body.append("", blob);
@@ -65,9 +68,9 @@ export function PhotoManager({ photos, onChange, max, inputId = "photo-input", a
       } catch (e) {
         console.error(e);
         setError(
-          e instanceof Error && e.message.includes("SQL")
+          e instanceof Error && "fromServer" in e
             ? e.message
-            : `تعذر رفع الصورة "${list[i].name}". جرب صورة أخرى (JPG أو PNG).`,
+            : fill(t.photos.failed, { name: list[i].name }),
         );
       }
     }
@@ -90,10 +93,10 @@ export function PhotoManager({ photos, onChange, max, inputId = "photo-input", a
           {photos.map((url, i) => (
             <li key={url} className="border border-ivory/12 bg-noir-800">
               <div className="relative aspect-square">
-                <Image src={url} alt={`صورة ${i + 1}`} fill sizes="160px" className="object-cover" />
+                <Image src={url} alt={fill(t.photos.alt, { i: i + 1 })} fill sizes="160px" className="object-cover" />
                 {i === 0 && (
                   <span className="absolute top-1 start-1 bg-gold-300 px-1.5 text-[11px] font-bold text-noir-950">
-                    الرئيسية
+                    {t.photos.main}
                   </span>
                 )}
               </div>
@@ -102,15 +105,15 @@ export function PhotoManager({ photos, onChange, max, inputId = "photo-input", a
                   type="button"
                   onClick={() => move(i, i - 1)}
                   disabled={i === 0}
-                  aria-label="تقديم الصورة"
+                  aria-label={t.photos.before}
                   className="min-h-10 flex-1 text-gold-300 disabled:opacity-25"
                 >
-                  →
+                  <span className="inline-block ltr:rotate-180">→</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onChange(photos.filter((p) => p !== url))}
-                  aria-label="حذف الصورة"
+                  aria-label={t.photos.remove}
                   className="min-h-10 flex-1 border-x border-ivory/10 text-danger"
                 >
                   ✕
@@ -119,10 +122,10 @@ export function PhotoManager({ photos, onChange, max, inputId = "photo-input", a
                   type="button"
                   onClick={() => move(i, i + 1)}
                   disabled={i === photos.length - 1}
-                  aria-label="تأخير الصورة"
+                  aria-label={t.photos.after}
                   className="min-h-10 flex-1 text-gold-300 disabled:opacity-25"
                 >
-                  ←
+                  <span className="inline-block ltr:rotate-180">←</span>
                 </button>
               </div>
             </li>
@@ -146,9 +149,9 @@ export function PhotoManager({ photos, onChange, max, inputId = "photo-input", a
           busy || photos.length >= max ? "pointer-events-none opacity-50" : "hover:bg-gold-300/5"
         }`}
       >
-        {busy ?? (photos.length >= max ? `${max} صور (الحد الأقصى)` : addLabel)}
+        {busy ?? (photos.length >= max ? fill(t.photos.full, { max }) : (addLabel ?? t.photos.add))}
       </label>
-      <p className="mt-1.5 text-xs text-muted">الصورة الأولى هي التي تظهر في المتجر. الصور تُصغَّر تلقائيًا قبل الرفع.</p>
+      <p className="mt-1.5 text-xs text-muted">{t.photos.hint}</p>
       {error && <p role="alert" className="mt-1.5 text-sm text-danger">{error}</p>}
     </div>
   );

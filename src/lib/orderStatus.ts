@@ -5,15 +5,6 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const isOrderStatus = (v: unknown): v is OrderStatus =>
   typeof v === "string" && (ORDER_STATUSES as readonly string[]).includes(v);
 
-/** Arabic labels for the admin (the shop works in Arabic). */
-export const statusLabel: Record<OrderStatus, string> = {
-  new: "جديد",
-  confirmed: "مؤكد",
-  shipped: "في الطريق",
-  delivered: "تم التسليم",
-  returned: "مرجوع",
-  cancelled: "ملغى",
-};
 
 /** Badge colors: square chips, readable on the dark admin background. */
 export const statusStyle: Record<OrderStatus, string> = {

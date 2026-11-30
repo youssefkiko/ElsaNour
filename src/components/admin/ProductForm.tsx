@@ -4,11 +4,12 @@ import Link from "next/link";
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 import type { ProductFormState } from "@/app/admin/products/actions";
 import { ITEM_KEYS } from "@/data/products";
-import ar from "@/i18n/dictionaries/ar.json";
+import { siteNames } from "@/i18n/adminSiteNames";
 import { categories } from "@/lib/categories";
 import { AlertIcon } from "../icons";
 import { ColorsEditor, type ColorDraft } from "./ColorsEditor";
 import { PhotoManager } from "./PhotoManager";
+import { useAdminText } from "./AdminLang";
 import { VideoManager } from "./VideoManager";
 
 export type ProductFormValues = {
@@ -45,6 +46,8 @@ const input =
 /** Add / edit a product. Made for the phone: one column, big fields and switches. */
 export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
+  const { lang, t } = useAdminText();
+  const names = siteNames(lang);
   const [images, setImages] = useState(initial.images);
   const [colors, setColors] = useState(initial.colors);
   const [video, setVideo] = useState(initial.video);
@@ -65,90 +68,90 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
       <input type="hidden" name="colors" value={JSON.stringify(colors)} />
       <input type="hidden" name="video" value={video} />
 
-      <Box title="الصور">
+      <Box title={t.form.photos}>
         <PhotoManager photos={images} onChange={setImages} max={maxPhotos} />
         <Err text={err("images")} />
       </Box>
 
-      <Box title="الفيديو (اختياري)">
+      <Box title={t.form.video}>
         <VideoManager video={video} onChange={setVideo} />
       </Box>
 
-      <Box title="الألوان (اختياري)">
+      <Box title={t.form.colors}>
         <ColorsEditor colors={colors} onChange={setColors} maxPhotos={maxPhotos} error={err("colors")} />
       </Box>
 
-      <Box title="الاسم والمجموعة">
-        <Field label="الاسم بالعربية" required error={err("name_ar")}>
+      <Box title={t.form.nameAndCollection}>
+        <Field label={t.form.nameAr} required error={err("name_ar")}>
           <input name="name_ar" defaultValue={initial.name_ar} maxLength={80} className={`${input} h-12`} />
         </Field>
-        <Field label="المجموعة" error={err("category")}>
+        <Field label={t.form.collection} error={err("category")}>
           <select name="category" defaultValue={initial.category} className={`${input} h-12`}>
             {categories.map((c) => (
               <option key={c} value={c}>
-                {ar.collections.items[c]}
+                {names.collections[c]}
               </option>
             ))}
           </select>
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="الاسم بالفرنسية (اختياري)" error={err("name_fr")}>
+          <Field label={t.form.nameFr} error={err("name_fr")}>
             <input name="name_fr" dir="ltr" defaultValue={initial.name_fr} maxLength={80} className={`${input} h-12`} />
           </Field>
-          <Field label="الاسم بالإنجليزية (اختياري)" error={err("name_en")}>
+          <Field label={t.form.nameEn} error={err("name_en")}>
             <input name="name_en" dir="ltr" defaultValue={initial.name_en} maxLength={80} className={`${input} h-12`} />
           </Field>
         </div>
         <p className="text-xs leading-5 text-muted">
-          إذا تركت الفرنسية أو الإنجليزية فارغة، يظهر الاسم العربي في تلك اللغة.
-          {isNew && " الاسم الفرنسي (أو الإنجليزي) يُستعمل أيضًا في رابط المنتج."}
+          {t.form.namesHint}
+          {isNew && t.form.slugHint}
         </p>
       </Box>
 
-      <Box title="الثمن (درهم)">
+      <Box title={t.form.priceBox}>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="الثمن" required error={err("price")}>
+          <Field label={t.form.price} required error={err("price")}>
             <input name="price" inputMode="decimal" dir="ltr" defaultValue={initial.price} className={`${input} h-12`} />
           </Field>
-          <Field label="الثمن القديم (اختياري)" error={err("compare_at")}>
+          <Field label={t.form.oldPrice} error={err("compare_at")}>
             <input name="compare_at" inputMode="decimal" dir="ltr" defaultValue={initial.compare_at} className={`${input} h-12`} />
           </Field>
         </div>
-        <p className="text-xs leading-5 text-muted">الثمن القديم يظهر مشطوبًا مع نسبة التخفيض.</p>
+        <p className="text-xs leading-5 text-muted">{t.form.oldPriceHint}</p>
       </Box>
 
-      <Box title="ماذا يوجد في العلبة">
+      <Box title={t.form.inTheBox}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {ITEM_KEYS.map((k) => (
             <label key={k} className="flex min-h-11 cursor-pointer items-center gap-2 border border-ivory/12 px-3 text-sm has-checked:border-gold-300 has-checked:bg-gold-300/10">
               <input type="checkbox" name="includes" value={k} defaultChecked={initial.includes.includes(k)} className="size-4 accent-[#d4a64a]" />
-              {ar.product.items[k]}
+              {names.items[k]}
             </label>
           ))}
         </div>
       </Box>
 
-      <Box title="الوصف (اختياري)">
-        <Field label="بالعربية" error={err("description_ar")}>
+      <Box title={t.form.description}>
+        <Field label={t.form.inArabic} error={err("description_ar")}>
           <textarea name="description_ar" rows={4} maxLength={1000} defaultValue={initial.description_ar} className={`${input} py-2.5 leading-7`} />
         </Field>
         <details className="group">
-          <summary className="cursor-pointer text-sm text-gold-300">بالفرنسية والإنجليزية</summary>
+          <summary className="cursor-pointer text-sm text-gold-300">{t.form.inFrEn}</summary>
           <div className="mt-3 flex flex-col gap-4">
-            <Field label="بالفرنسية" error={err("description_fr")}>
+            <Field label={t.form.inFrench} error={err("description_fr")}>
               <textarea name="description_fr" dir="ltr" rows={3} maxLength={1000} defaultValue={initial.description_fr} className={`${input} py-2.5 leading-7`} />
             </Field>
-            <Field label="بالإنجليزية" error={err("description_en")}>
+            <Field label={t.form.inEnglish} error={err("description_en")}>
               <textarea name="description_en" dir="ltr" rows={3} maxLength={1000} defaultValue={initial.description_en} className={`${input} py-2.5 leading-7`} />
             </Field>
           </div>
         </details>
-        <p className="text-xs leading-5 text-muted">إذا تركته فارغًا، يظهر النص القصير الخاص بالمجموعة.</p>
+        <p className="text-xs leading-5 text-muted">{t.form.descriptionHint}</p>
       </Box>
 
-      <Box title="الحالة">
-        <Switch name="in_stock" defaultChecked={initial.in_stock} label="متوفر" hint="إذا أزلت العلامة: يظهر المنتج «غير متوفر» ولا يمكن طلبه." />
-        <Switch name="is_active" defaultChecked={initial.is_active} label="ظاهر في الموقع" hint="إذا أزلت العلامة: يختفي المنتج من الموقع (يبقى هنا)." />
+      <Box title={t.form.state}>
+        <Switch name="in_stock" defaultChecked={initial.in_stock} label={t.form.inStock} hint={t.form.inStockHint} />
+        <Switch name="is_active" defaultChecked={initial.is_active} label={t.form.active} hint={t.form.activeHint} />
       </Box>
 
       {state.error && (
@@ -160,15 +163,15 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="gem flex-1 disabled:opacity-80">
-          <span className="gem-face text-base">{pending ? "جارٍ الحفظ…" : isNew ? "إضافة المنتج" : "حفظ التغييرات"}</span>
+          <span className="gem-face text-base">{pending ? t.common.saving : isNew ? t.form.create : t.form.saveChanges}</span>
         </button>
         <Link href="/admin/products" className="min-h-12 border border-ivory/15 px-5 text-sm leading-12 text-muted">
-          إلغاء
+          {t.common.cancel}
         </Link>
       </div>
       {publicUrl && (
         <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="text-center text-sm text-gold-300 underline underline-offset-4">
-          رؤية المنتج في الموقع
+          {t.form.viewOnSite}
         </a>
       )}
     </form>

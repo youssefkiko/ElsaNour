@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { createVideoUpload } from "@/app/admin/products/actions";
+import { fill } from "@/lib/site";
+import { useAdminText } from "./AdminLang";
 
 const W = 720;
 const H = 900; // 4:5, like the product photos
@@ -186,6 +188,7 @@ type Props = { video: string; onChange: (video: string) => void };
 
 /** Product video in the admin: add one from the phone (shrunk here, then uploaded), watch it, remove it. */
 export function VideoManager({ video, onChange }: Props) {
+  const { t } = useAdminText();
   const input = useRef<HTMLInputElement>(null);
   const previewBox = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -195,19 +198,19 @@ export function VideoManager({ video, onChange }: Props) {
     if (!file) return;
     setError(null);
     if (typeof VideoEncoder === "undefined" && !mp4Type()) {
-      setError("هاد المتصفح ما كيقدرش يحضّر الفيديو. حدّث Chrome أو Safari وعاود.");
+      setError(t.video.oldBrowser);
       return;
     }
     try {
-      setBusy("جارٍ تحضير الفيديو… 0%");
+      setBusy(fill(t.video.preparing, { p: 0 }));
       const { video: mp4, poster } = await shrinkVideo(
         file,
-        (r) => setBusy(`جارٍ تحضير الفيديو… ${Math.round(r * 100)}%`),
+        (r) => setBusy(fill(t.video.preparing, { p: Math.round(r * 100) })),
         previewBox.current,
       );
-      setBusy("جارٍ رفع الفيديو…");
+      setBusy(t.video.uploading);
       const link = await createVideoUpload();
-      if ("error" in link) throw new Error(link.error);
+      if ("error" in link) throw Object.assign(new Error(link.error), { fromServer: true });
       const put = (signedUrl: string, blob: Blob) => {
         const body = new FormData();
         body.append("cacheControl", "31536000");
@@ -220,9 +223,7 @@ export function VideoManager({ video, onChange }: Props) {
     } catch (e) {
       console.error(e);
       setError(
-        e instanceof Error && e.message.includes("تعذر")
-          ? e.message
-          : "تعذر تحضير هاد الفيديو. جرب فيديو آخر، ولا صيفطو لـ Claude.",
+        e instanceof Error && "fromServer" in e ? e.message : t.video.failed,
       );
     } finally {
       setBusy(null);
@@ -237,7 +238,7 @@ export function VideoManager({ video, onChange }: Props) {
         <>
           <video src={video} controls muted playsInline preload="metadata" className="aspect-[4/5] w-40 bg-noir-800 object-cover" />
           <button type="button" onClick={() => onChange("")} className="min-h-10 self-start border border-danger/50 px-4 text-sm text-danger">
-            ✕ حذف الفيديو
+            {t.video.remove}
           </button>
         </>
       ) : null}
@@ -260,13 +261,12 @@ export function VideoManager({ video, onChange }: Props) {
               busy ? "pointer-events-none opacity-60" : "hover:bg-gold-300/5"
             }`}
           >
-            {busy ?? "+ إضافة فيديو من الهاتف"}
+            {busy ?? t.video.add}
           </label>
         </>
       )}
       <p className="text-xs text-muted">
-        فيديو قصير (حتى 20 ثانية كيتاخد). كيتصغّر هنا قبل الرفع (غالبًا شي ثواني): خلي الصفحة مفتوحة حتى يسالي، ومن بعد ضغط «حفظ». الفيديو
-        كيبان في صفحة المنتج بعد الصورة الأولى، بلا صوت.
+        {t.video.hint}
       </p>
       {error && (
         <p role="alert" className="text-sm text-danger">

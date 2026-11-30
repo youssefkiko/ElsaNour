@@ -5,15 +5,18 @@ import { Suspense } from "react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { ProductPlaceholder } from "@/components/catalog/ProductPlaceholder";
-import ar from "@/i18n/dictionaries/ar.json";
+import { siteNames } from "@/i18n/adminSiteNames";
+import { getAdminText } from "@/lib/adminLang";
 import { requireAdmin } from "@/lib/admin";
 import { listAllProducts } from "@/lib/adminProducts";
 import { categories } from "@/lib/categories";
-import { formatPrice } from "@/lib/site";
+import { fill, formatPrice } from "@/lib/site";
 import { mainImage } from "@/data/products";
 import { moveProduct, toggleProduct } from "./actions";
 
-export const metadata: Metadata = { title: "المنتجات" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminText()).t.common.products };
+}
 
 // Products by collection: add, edit, show / hide, in stock / out of stock, order.
 export default function AdminProductsPage({ searchParams }: PageProps<"/admin/products">) {
@@ -29,6 +32,8 @@ const small =
 
 async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/products">["searchParams"] }) {
   const user = await requireAdmin();
+  const { lang, t } = await getAdminText();
+  const names = siteNames(lang);
   const sp = await searchParams;
   const saved = sp.saved === "1";
   const deleted = sp.deleted === "1";
@@ -40,23 +45,23 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
       <main className="mx-auto w-full max-w-4xl px-4 pt-6 pb-16">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h1 className="font-heading text-2xl font-bold">المنتجات</h1>
-            <p className="mt-1 text-sm text-muted tabular-nums">{products.length} منتج</p>
+            <h1 className="font-heading text-2xl font-bold">{t.common.products}</h1>
+            <p className="mt-1 text-sm text-muted tabular-nums">{fill(t.products.count, { n: products.length })}</p>
           </div>
           <Link href="/admin/products/new" className="gem gem-sm">
-            <span className="gem-face">+ منتج جديد</span>
+            <span className="gem-face">{t.products.add}</span>
           </Link>
         </div>
 
         {saved && (
           <p role="status" className="mt-4 border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-300">
-            تم الحفظ ✓ التغييرات ظاهرة الآن في الموقع.
+            {t.common.savedLive}
           </p>
         )}
 
         {deleted && (
           <p role="status" className="mt-4 border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-300">
-            تم حذف المنتج ✓ ما بقاش كيبان في الموقع.
+            {t.products.deleted}
           </p>
         )}
 
@@ -65,12 +70,12 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
           return (
             <section key={cat} className="mt-8">
               <h2 className="mb-3 flex items-center gap-3 text-sm font-semibold text-gold-300">
-                {ar.collections.items[cat]}
+                {names.collections[cat]}
                 <span className="text-muted tabular-nums">({list.length})</span>
                 <span aria-hidden="true" className="h-px flex-1 bg-gold-400/20" />
               </h2>
               {list.length === 0 ? (
-                <p className="border border-ivory/10 px-4 py-6 text-center text-sm text-muted">لا توجد منتجات في هذه المجموعة.</p>
+                <p className="border border-ivory/10 px-4 py-6 text-center text-sm text-muted">{t.products.emptyCollection}</p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {list.map((p, i) => (
@@ -89,16 +94,16 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
                           )}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold">{p.name.ar}</span>
-                          <span className="block text-sm text-gold-300 tabular-nums">{formatPrice(p.price, "ar")}</span>
+                          <span className="block truncate font-semibold">{p.name[lang]}</span>
+                          <span className="block text-sm text-gold-300 tabular-nums">{formatPrice(p.price, lang)}</span>
                           <span className="mt-1 flex flex-wrap gap-1 text-xs">
-                            {!p.inStock && <span className="border border-orange-400/50 px-1.5 text-orange-300">غير متوفر</span>}
-                            {!p.isActive && <span className="border border-ivory/25 px-1.5 text-muted">مخفي</span>}
-                            {!mainImage(p) && <span className="border border-ivory/15 px-1.5 text-muted">بدون صورة</span>}
+                            {!p.inStock && <span className="border border-orange-400/50 px-1.5 text-orange-300">{t.products.soldOut}</span>}
+                            {!p.isActive && <span className="border border-ivory/25 px-1.5 text-muted">{t.products.hidden}</span>}
+                            {!mainImage(p) && <span className="border border-ivory/15 px-1.5 text-muted">{t.products.noPhoto}</span>}
                             {p.colors.length > 0 && (
                               <span className="border border-gold-400/40 px-1.5 text-gold-200">
-                                {p.colors.length} ألوان
-                                {p.colors.some((c) => !c.inStock) && ` (${p.colors.filter((c) => !c.inStock).length} نفد)`}
+                                {fill(t.products.colors, { n: p.colors.length })}
+                                {p.colors.some((c) => !c.inStock) && fill(t.products.colorsOut, { n: p.colors.filter((c) => !c.inStock).length })}
                               </span>
                             )}
                           </span>
@@ -111,21 +116,21 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
                             type="submit"
                             className={`${small} ${p.inStock ? "border-emerald-400/40 text-emerald-300" : "border-orange-400/50 text-orange-300"}`}
                           >
-                            {p.inStock ? "متوفر" : "نفد"}
+                            {p.inStock ? t.products.inStock : t.products.out}
                           </button>
                         </form>
                         <form action={toggleProduct.bind(null, p.id, "is_active", !p.isActive)}>
                           <button type="submit" className={`${small} ${p.isActive ? "border-ivory/15 text-ivory/80" : "border-ivory/25 text-muted"}`}>
-                            {p.isActive ? "ظاهر" : "مخفي"}
+                            {p.isActive ? t.products.shown : t.products.hidden}
                           </button>
                         </form>
                         <form action={moveProduct.bind(null, p.id, "up")}>
-                          <button type="submit" disabled={i === 0} aria-label="إلى الأعلى" className={`${small} border-ivory/15`}>
+                          <button type="submit" disabled={i === 0} aria-label={t.products.up} className={`${small} border-ivory/15`}>
                             ↑
                           </button>
                         </form>
                         <form action={moveProduct.bind(null, p.id, "down")}>
-                          <button type="submit" disabled={i === list.length - 1} aria-label="إلى الأسفل" className={`${small} border-ivory/15`}>
+                          <button type="submit" disabled={i === list.length - 1} aria-label={t.products.down} className={`${small} border-ivory/15`}>
                             ↓
                           </button>
                         </form>

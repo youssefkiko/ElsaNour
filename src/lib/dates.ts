@@ -1,18 +1,25 @@
 /** Dates in Morocco time (Africa/Casablanca), for the admin. */
 export const SHOP_TIME_ZONE = "Africa/Casablanca";
 
-const dateTime = new Intl.DateTimeFormat("ar-MA-u-nu-latn", {
-  timeZone: SHOP_TIME_ZONE,
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
+const DATE_LOCALES = { ar: "ar-MA-u-nu-latn", fr: "fr-MA", en: "en-GB" } as const;
+const dateTimeFormats = Object.fromEntries(
+  Object.entries(DATE_LOCALES).map(([lang, locale]) => [
+    lang,
+    new Intl.DateTimeFormat(locale, {
+      timeZone: SHOP_TIME_ZONE,
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }),
+  ]),
+) as Record<keyof typeof DATE_LOCALES, Intl.DateTimeFormat>;
 
-/** e.g. "23 نونبر 2026، 21:35" */
-export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+/** e.g. "23 نونبر 2026، 21:35" (Arabic), "23 nov. 2026, 21:35" (French). */
+export const formatDateTime = (iso: string, lang: keyof typeof DATE_LOCALES = "ar") =>
+  dateTimeFormats[lang].format(new Date(iso));
 
 /** Today's date in Morocco as YYYY-MM-DD. */
 export function todayInShop(now = new Date()): string {

@@ -4,10 +4,13 @@ import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminSkeleton } from "@/components/admin/AdminSkeleton";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { requireAdmin } from "@/lib/admin";
+import { getAdminText } from "@/lib/adminLang";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { saveDeliverySettings } from "./actions";
 
-export const metadata: Metadata = { title: "التوصيل" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getAdminText()).t.settings.metaTitle };
+}
 
 export default function AdminSettingsPage() {
   return (
@@ -19,6 +22,7 @@ export default function AdminSettingsPage() {
 
 async function SettingsView() {
   const user = await requireAdmin();
+  const { t } = await getAdminText();
   const db = supabaseAdmin();
   const { data } = db
     ? await db
@@ -34,9 +38,9 @@ async function SettingsView() {
     <>
       <AdminHeader email={user.email} active="settings" />
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-16">
-        <h1 className="font-heading text-2xl font-bold">التوصيل والتواصل</h1>
+        <h1 className="font-heading text-2xl font-bold">{t.settings.title}</h1>
         <p className="mt-1 text-sm leading-6 text-muted">
-          يُطبَّق مباشرة على السلة وصفحة الطلب والطلبات الجديدة (الطلبات القديمة تبقى كما هي).
+          {t.settings.intro}
         </p>
         <SettingsForm
           action={saveDeliverySettings}
