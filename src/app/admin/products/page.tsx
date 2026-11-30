@@ -36,6 +36,7 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
   const names = siteNames(lang);
   const sp = await searchParams;
   const saved = sp.saved === "1";
+  const savedDraft = sp.saved === "draft";
   const deleted = sp.deleted === "1";
   const products = await listAllProducts();
 
@@ -56,6 +57,12 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
         {saved && (
           <p role="status" className="mt-4 border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-300">
             {t.common.savedLive}
+          </p>
+        )}
+
+        {savedDraft && (
+          <p role="status" className="mt-4 border border-gold-400/40 bg-gold-300/10 px-4 py-2 text-sm text-gold-200">
+            {t.products.draftSaved}
           </p>
         )}
 
@@ -95,9 +102,10 @@ async function ProductsView({ searchParams }: { searchParams: PageProps<"/admin/
                         </span>
                         <span className="min-w-0">
                           <span className="block truncate font-semibold">{p.name[lang]}</span>
-                          <span className="block text-sm text-gold-300 tabular-nums">{formatPrice(p.price, lang)}</span>
+                          <span className="block text-sm text-gold-300 tabular-nums">{p.price > 0 ? formatPrice(p.price, lang) : t.products.noPrice}</span>
                           <span className="mt-1 flex flex-wrap gap-1 text-xs">
                             {!p.inStock && <span className="border border-orange-400/50 px-1.5 text-orange-300">{t.products.soldOut}</span>}
+                            {p.price === 0 && <span className="border border-gold-400/50 px-1.5 text-gold-300">{t.products.draft}</span>}
                             {!p.isActive && <span className="border border-ivory/25 px-1.5 text-muted">{t.products.hidden}</span>}
                             {!mainImage(p) && <span className="border border-ivory/15 px-1.5 text-muted">{t.products.noPhoto}</span>}
                             {p.colors.length > 0 && (

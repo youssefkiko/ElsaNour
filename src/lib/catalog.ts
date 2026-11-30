@@ -20,7 +20,8 @@ export type ProductRow = {
   description_ar: string | null;
   description_fr: string | null;
   description_en: string | null;
-  price: number;
+  /** Null for a draft (hidden until it has a price). */
+  price: number | null;
   compare_at: number | null;
   images: string[] | null;
   video?: string | null;
@@ -69,7 +70,7 @@ export function toProduct(r: ProductRow): Product {
       fr: orNull(r.description_fr) ?? orNull(r.description_ar),
       en: orNull(r.description_en) ?? orNull(r.description_fr) ?? orNull(r.description_ar),
     },
-    price: Number(r.price),
+    price: Number(r.price ?? 0),
     compareAt: r.compare_at === null ? undefined : Number(r.compare_at),
     images: r.images ?? [],
     video: orNull(r.video) ?? undefined,

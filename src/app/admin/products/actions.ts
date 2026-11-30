@@ -43,15 +43,18 @@ const money = (msg: string) =>
 const productSchema = (t: AdminText) =>
   z
     .object({
+      // Empty name = a draft (owner request): it gets a temporary name and stays hidden.
       name_ar: z
         .string()
         .trim()
-        .min(2, t.server.nameAr)
-        .max(80, t.server.nameLong),
+        .refine((v) => v === "" || v.length >= 2, t.server.nameAr)
+        .refine((v) => v.length <= 80, t.server.nameLong)
+        .transform((v) => (v === "" ? null : v)),
       name_fr: optionalText(80, t.server.nameLong),
       name_en: optionalText(80, t.server.nameLong),
       category: z.enum(categories, t.server.category),
-      price: money(t.server.price),
+      // Empty price = a draft: saved hidden until a price is given.
+      price: z.union([z.literal("").transform(() => null), money(t.server.price)]),
       compare_at: z
         .string()
         .trim()
@@ -93,7 +96,7 @@ const productSchema = (t: AdminText) =>
       in_stock: z.boolean(),
       is_active: z.boolean(),
     })
-    .refine((p) => p.compare_at === null || p.compare_at > p.price, {
+    .refine((p) => p.compare_at === null || p.price === null || p.compare_at > p.price, {
       path: ["compare_at"],
       message: t.server.oldPriceHigher,
     });
@@ -163,8 +166,10 @@ export async function saveProduct(
     };
   }
 
+  // A draft (no name or no price) is saved hidden: it can't be shown before it is complete.
+  const draft = p.name_ar === null || p.price === null;
   const values = {
-    name_ar: p.name_ar,
+    name_ar: p.name_ar ?? t.products.untitled,
     name_fr: p.name_fr,
     name_en: p.name_en,
     category: p.category,
@@ -178,7 +183,7 @@ export async function saveProduct(
     video: p.video || null,
     colors: p.colors,
     in_stock: p.in_stock,
-    is_active: p.is_active,
+    is_active: p.is_active && !draft,
     updated_at: new Date().toISOString(),
   };
 
@@ -194,13 +199,22 @@ export async function saveProduct(
     // A removed video goes with its cover photo.
     if (before.video && before.video !== p.video)
       removedPhotos.push(before.video, videoPoster(before.video));
-    const { error } = await db().from("products").update(values).eq("id", id);
+    // A draft gets its real address once it has a French or English name.
+    const slug =
+      before.slug.startsWith("draft-") && slugify(p.name_fr, p.name_en).startsWith("p-") === false
+        ? await uniqueSlug(slugify(p.name_fr, p.name_en))
+        : undefined;
+    const { error } = await db()
+      .from("products")
+      .update(slug ? { ...values, slug } : values)
+      .eq("id", id);
     if (error) {
       console.error("[admin] product update failed:", error.message);
       return { error: t.common.saveFailed };
     }
   } else {
-    const slug = await uniqueSlug(slugify(p.name_fr, p.name_en));
+    const named = slugify(p.name_fr, p.name_en);
+    const slug = named.startsWith("p-") ? `draft-${crypto.randomUUID().slice(0, 8)}` : await uniqueSlug(named);
     const { data: last } = await db()
       .from("products")
       .select("sort_order")
@@ -222,7 +236,7 @@ export async function saveProduct(
   if (paths.length) await db().storage.from(PHOTO_BUCKET).remove(paths);
 
   updateTag("products");
-  redirect("/admin/products?saved=1");
+  redirect(draft ? "/admin/products?saved=draft" : "/admin/products?saved=1");
 }
 
 /**

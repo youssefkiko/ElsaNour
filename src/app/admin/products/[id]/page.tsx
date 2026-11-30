@@ -48,7 +48,7 @@ async function EditProductView({ params }: { params: PageProps<"/admin/products/
             name_fr: p.name_fr ?? "",
             name_en: p.name_en ?? "",
             category: p.category,
-            price: String(p.price),
+            price: p.price === null ? "" : String(p.price),
             compare_at: p.compare_at === null ? "" : String(p.compare_at),
             description_ar: p.description_ar ?? "",
             description_fr: p.description_fr ?? "",

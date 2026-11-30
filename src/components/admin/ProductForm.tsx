@@ -69,6 +69,8 @@ export function ProductForm({ action, initial, isNew, maxPhotos, publicUrl }: Pr
       <input type="hidden" name="colors" value={JSON.stringify(colors)} />
       <input type="hidden" name="video" value={video} />
 
+      <p className="border border-gold-400/25 bg-gold-300/5 px-3 py-2 text-xs leading-5 text-muted">{t.form.draftHint}</p>
+
       <Box title={t.form.photos}>
         <PhotoManager photos={images} onChange={setImages} max={maxPhotos} />
         <Err text={err("images")} />
