@@ -14,12 +14,102 @@ export function mp4Type(): string | undefined {
   return MP4_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
 }
 
+/** JPG cover = the first frame of the finished MP4. */
+async function firstFrame(video: Blob): Promise<Blob> {
+  const url = URL.createObjectURL(video);
+  const v = document.createElement("video");
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  v.src = url;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      v.onloadeddata = () => resolve();
+      v.onerror = () => reject(new Error("poster"));
+    });
+    v.currentTime = 0.05;
+    await new Promise<void>((r) => (v.onseeked = () => r()));
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    canvas.getContext("2d")?.drawImage(v, 0, 0, W, H);
+    const poster = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+    if (!poster) throw new Error("poster");
+    return poster;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Fast way (a few seconds): the phone's own video chips decode and re-encode the video
+ * (WebCodecs, through the Mediabunny library), much faster than playing it.
+ * Returns undefined when this browser cannot do it.
+ */
+async function fastShrink(file: Blob, onProgress: (ratio: number) => void): Promise<Blob | undefined> {
+  if (typeof VideoEncoder === "undefined") return undefined;
+  const mb = await import("mediabunny");
+  if (!(await mb.canEncodeVideo("avc", { width: W, height: H }))) return undefined;
+  const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track) throw new Error("no video");
+    const vw = track.displayWidth;
+    const vh = track.displayHeight;
+    const cw = Math.floor(Math.min(vw, (vh * 4) / 5) / 2) * 2;
+    const ch = Math.floor(Math.min(vh, (vw * 5) / 4) / 2) * 2;
+    const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: "in-memory" }), target: new mb.BufferTarget() });
+    const conversion = await mb.Conversion.init({
+      input,
+      output,
+      video: {
+        crop: { left: Math.round((vw - cw) / 2), top: Math.round((vh - ch) / 2), width: cw, height: ch },
+        width: W,
+        height: H,
+        fit: "fill",
+        frameRate: 30,
+        codec: "avc",
+        quality: mb.QUALITY_HIGH, // jewelry sparkle needs detail; still about 1-2 MB
+        allowTransformationMetadata: false,
+        forceTranscode: true,
+      },
+      audio: { discard: true },
+      trim: { start: 0, end: Math.min(await input.computeDuration(), MAX_SECONDS) },
+      showWarnings: false,
+    });
+    if (!conversion.isValid) return undefined;
+    conversion.onProgress = (p) => onProgress(p);
+    await conversion.execute();
+    const buffer = output.target.buffer;
+    return buffer ? new Blob([buffer], { type: "video/mp4" }) : undefined;
+  } finally {
+    input.dispose();
+  }
+}
+
 /**
  * Turns a phone video (any format the phone can play, e.g. iPhone HEVC .mov) into a small
  * MP4 (H.264, 720×900, no sound, max 20 s) that plays on every phone, plus a JPG cover.
- * Works in real time: the video is played silently and redrawn into a recorded canvas.
+ * Fast way first; if the browser can't, the slow way below.
  */
 export async function shrinkVideo(
+  file: Blob,
+  onProgress: (ratio: number) => void,
+  preview?: HTMLElement | null,
+): Promise<{ video: Blob; poster: Blob }> {
+  try {
+    const video = await fastShrink(file, onProgress);
+    if (video && video.size > 1000) return { video, poster: await firstFrame(video) };
+  } catch (e) {
+    console.warn("fast video shrink failed, using the slow way", e);
+  }
+  return recordVideo(file, onProgress, preview);
+}
+
+/**
+ * Slow way (real time): the video is played silently and redrawn into a recorded canvas.
+ */
+async function recordVideo(
   file: Blob,
   onProgress: (ratio: number) => void,
   preview?: HTMLElement | null,
@@ -104,7 +194,7 @@ export function VideoManager({ video, onChange }: Props) {
   const add = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
-    if (!mp4Type()) {
+    if (typeof VideoEncoder === "undefined" && !mp4Type()) {
       setError("هاد المتصفح ما كيقدرش يحضّر الفيديو. حدّث Chrome أو Safari وعاود.");
       return;
     }
@@ -175,7 +265,7 @@ export function VideoManager({ video, onChange }: Props) {
         </>
       )}
       <p className="text-xs text-muted">
-        فيديو قصير (حتى 20 ثانية كيتاخد). كيتصغّر هنا قبل الرفع: خلي الصفحة مفتوحة حتى يسالي، ومن بعد ضغط «حفظ». الفيديو
+        فيديو قصير (حتى 20 ثانية كيتاخد). كيتصغّر هنا قبل الرفع (غالبًا شي ثواني): خلي الصفحة مفتوحة حتى يسالي، ومن بعد ضغط «حفظ». الفيديو
         كيبان في صفحة المنتج بعد الصورة الأولى، بلا صوت.
       </p>
       {error && (
