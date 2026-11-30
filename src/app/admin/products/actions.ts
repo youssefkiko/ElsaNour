@@ -4,7 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ITEM_KEYS, videoPoster } from "@/data/products";
-import type { AdminText } from "@/i18n/adminText";
+import { adminText, type AdminText } from "@/i18n/adminText";
 import { requireAdmin } from "@/lib/admin";
 import { getAdminText } from "@/lib/adminLang";
 import { fill } from "@/lib/site";
@@ -169,7 +169,8 @@ export async function saveProduct(
   // A draft (no name or no price) is saved hidden: it can't be shown before it is complete.
   const draft = p.name_ar === null || p.price === null;
   const values = {
-    name_ar: p.name_ar ?? t.products.untitled,
+    // The Arabic name field always holds Arabic, whatever the admin language.
+    name_ar: p.name_ar ?? adminText("ar").products.untitled,
     name_fr: p.name_fr,
     name_en: p.name_en,
     category: p.category,
