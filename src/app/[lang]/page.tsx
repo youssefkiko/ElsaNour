@@ -1,5 +1,4 @@
 import { CollectionStrip } from "@/components/home/CollectionStrip";
-import { EditorialPair } from "@/components/home/EditorialPair";
 import { Hero } from "@/components/home/Hero";
 import { InstagramCta } from "@/components/home/InstagramCta";
 import { NewArrivals } from "@/components/home/NewArrivals";
@@ -29,10 +28,8 @@ export default async function HomePage() {
       {/* Shop name, logo, Instagram / Facebook for Google (home page only). */}
       <JsonLd data={storeJsonLd({ locale, description: dict.meta.description, phone: await getStorePhone() })} />
       <Hero locale={locale} dict={dict} />
-      {/* Order like a luxury catalog (owner request): square collection photos, two tall
-          photos (sets, gift packs), then the sliding product row. */}
+      {/* Square collection photos (from real products), then the sliding product row. */}
       <CollectionStrip locale={locale} dict={dict} collections={collections} />
-      <EditorialPair locale={locale} dict={dict} />
       {/* "Build your own gift box" (shown once single pieces exist). */}
       <PackTeaser locale={locale} dict={dict} catalog={catalog} />
       <NewArrivals locale={locale} dict={dict} catalog={catalog} />
