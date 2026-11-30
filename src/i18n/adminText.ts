@@ -176,7 +176,7 @@ const ar = {
     remove: "✕ حذف الفيديو",
     oldBrowser: "هاد المتصفح ما كيقدرش يحضّر الفيديو. حدّث Chrome أو Safari وعاود.",
     failed: "تعذر تحضير هاد الفيديو. جرب فيديو آخر، ولا صيفطو لـ Claude.",
-    hint: "فيديو قصير (حتى 20 ثانية كيتاخد). كيتصغّر هنا قبل الرفع (غالبًا شي ثواني): خلي الصفحة مفتوحة حتى يسالي، ومن بعد ضغط «حفظ». الفيديو كيبان في صفحة المنتج بعد الصورة الأولى، بلا صوت.",
+    hint: "فيديو قصير (حتى 15 ثانية كيتاخد، صوّر قصير باش يسالي دغيا). كيتصغّر هنا قبل الرفع (غالبًا شي ثواني): خلي الصفحة مفتوحة حتى يسالي، ومن بعد ضغط «حفظ». الفيديو كيبان في صفحة المنتج بعد الصورة الأولى، بلا صوت.",
   },
   colors: {
     none: "هذا المنتج بلا ألوان. إذا كان عندك نفس المنتج بعدة ألوان (ذهبي، فضي...)، زد الألوان هنا: كل لون بصوره، والزبونة تختار في صفحة المنتج.",
@@ -451,7 +451,7 @@ const fr: AdminText = {
     remove: "✕ Supprimer la vidéo",
     oldBrowser: "Ce navigateur ne peut pas préparer la vidéo. Mettez Chrome ou Safari à jour et réessayez.",
     failed: "Impossible de préparer cette vidéo. Essayez une autre vidéo, ou envoyez-la à Claude.",
-    hint: "Vidéo courte (20 secondes maximum gardées). Elle est réduite ici avant l’envoi (souvent quelques secondes) : gardez la page ouverte jusqu’à la fin, puis appuyez sur « Enregistrer ». La vidéo s’affiche sur la page du produit après la première photo, sans son.",
+    hint: "Vidéo courte (15 secondes maximum gardées : filmez court pour aller plus vite). Elle est réduite ici avant l’envoi (souvent quelques secondes) : gardez la page ouverte jusqu’à la fin, puis appuyez sur « Enregistrer ». La vidéo s’affiche sur la page du produit après la première photo, sans son.",
   },
   colors: {
     none: "Ce produit n’a pas de couleurs. Si vous avez le même produit en plusieurs couleurs (doré, argenté…), ajoutez-les ici : chaque couleur avec ses photos, la cliente choisit sur la page du produit.",
@@ -724,7 +724,7 @@ const en: AdminText = {
     remove: "✕ Delete the video",
     oldBrowser: "This browser can’t prepare the video. Update Chrome or Safari and try again.",
     failed: "Couldn’t prepare this video. Try another one, or send it to Claude.",
-    hint: "Short video (up to 20 seconds kept). It is shrunk here before upload (usually a few seconds): keep the page open until it finishes, then press “Save”. The video shows on the product page after the first photo, without sound.",
+    hint: "Short video (up to 15 seconds kept: film short to go faster). It is shrunk here before upload (usually a few seconds): keep the page open until it finishes, then press “Save”. The video shows on the product page after the first photo, without sound.",
   },
   colors: {
     none: "This product has no colors. If you have the same product in several colors (gold, silver…), add them here: each color with its photos, and the customer chooses on the product page.",

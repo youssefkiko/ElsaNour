@@ -6,8 +6,12 @@ import { fill } from "@/lib/site";
 import { useAdminText } from "./AdminLang";
 
 // The whole video is kept, never cropped (owner request): only made smaller.
-const MAX_SIDE = 960;
-const MAX_SECONDS = 20;
+// Lighter = faster on the phone (owner found it slow): 864 px, 24 images/s, 15 s max.
+const MAX_SIDE = 864;
+const MAX_SECONDS = 15;
+const FPS = 24;
+/** A small MP4 is already fine for every phone: sent as it is, no waiting. */
+const SMALL_MP4_BYTES = 8 * 1024 * 1024;
 /** Output size: the video's own shape, longest side at most 960 px, even numbers (H.264 needs them). */
 function outputSize(vw: number, vh: number) {
   const scale = Math.min(1, MAX_SIDE / Math.max(vw, vh));
@@ -74,11 +78,12 @@ async function fastShrink(file: Blob, onProgress: (ratio: number) => void): Prom
         width: size.width,
         height: size.height,
         fit: "contain",
-        frameRate: 30,
+        frameRate: FPS,
         codec: "avc",
         quality: mb.QUALITY_HIGH, // jewelry sparkle needs detail; still about 1-2 MB
         allowTransformationMetadata: false,
         forceTranscode: true,
+        hardwareAcceleration: "prefer-hardware",
       },
       audio: { discard: true },
       trim: { start: 0, end: Math.min(await input.computeDuration(), MAX_SECONDS) },
@@ -96,7 +101,7 @@ async function fastShrink(file: Blob, onProgress: (ratio: number) => void): Prom
 
 /**
  * Turns a phone video (any format the phone can play, e.g. iPhone HEVC .mov) into a small
- * MP4 (H.264, same shape, longest side 960 px, no sound, max 20 s) that plays on every phone, plus a JPG cover.
+ * MP4 (H.264, same shape, longest side 864 px, 24 images/s, no sound, max 15 s) that plays on every phone, plus a JPG cover.
  * Fast way first; if the browser can't, the slow way below.
  */
 export async function shrinkVideo(
@@ -200,7 +205,7 @@ async function recordVideo(
     const poster = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
     if (!poster) throw new Error("poster");
 
-    const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType, videoBitsPerSecond: 2_500_000 });
+    const recorder = new MediaRecorder(canvas.captureStream(FPS), { mimeType, videoBitsPerSecond: 2_000_000 });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
@@ -272,6 +277,12 @@ export function VideoManager({ video, onChange, onBusyChange }: Props) {
     setBusy(fill(t.video.preparing, { p: 0 }));
     try {
       try {
+        // 0. Already a small MP4: nothing to prepare.
+        if (file.type === "video/mp4" && file.size <= SMALL_MP4_BYTES) {
+          const poster = await withTimeout(firstFrame(file), 8_000).catch(() => null);
+          await send(file, "mp4", poster);
+          return;
+        }
         // 1. Shrink it here (fast way, then slow way).
         const { video: mp4, poster } = await shrinkVideo(
           file,
